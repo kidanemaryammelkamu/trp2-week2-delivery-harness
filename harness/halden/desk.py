@@ -24,7 +24,7 @@ from ..front_door import now_iso, redact
 from ..store import Store
 from ..world import WorldClient, WorldError
 from . import policy as P
-from .reader import read_ticket
+from .reader import keyword_read, read_ticket
 
 REPO = Path(__file__).resolve().parents[2]
 DELIVERIES = REPO / "deliveries"
@@ -212,7 +212,7 @@ class Desk:
 
         # Find the order (R9): order id from the delivery or ticket, else by email.
         order_id = pick(payload, "order_id") or pick(inner, "order_id", default=None)
-        read0 = read_ticket(text, [])  # only to spot an order number / email in the text
+        read0 = keyword_read(text, [])  # only to spot an order number / email (no model call)
         order_id = order_id or read0.get("order_reference")
         order = None
         if order_id:
