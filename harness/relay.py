@@ -1,0 +1,147 @@
+"""The relay worker: our waiter on one open phone line to Sim Hours.
+
+Loop: endpoint_inbox_next -> (ack only slow work) -> handle -> endpoint_reply.
+
+- ONE MCP session is opened and reused (reconnecting per message is too slow
+  for the 5 s health check).
+- Several pollers share that session, so a slow delivery never blocks a
+  health check.
+- Fast items are answered directly without an ack; an ack is only sent for
+  work that may take longer than the 30 s re-offer window.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx2 as httpx
+from dotenv import load_dotenv
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+from .front_door import FrontDoor, ToolError, redact
+from .store import STATE_DIR, Store
+
+POLLERS = 3  # Sim Hours allows at most 4 concurrent polls
+SLOW_TOOLS = {"deliver"}  # these get an ack before we start working
+
+LOG_FILE = STATE_DIR / "relay.log"
+
+
+def log(msg: str) -> None:
+    line = f"{time.strftime('%H:%M:%S')} {msg}"
+    print(line, flush=True)
+    STATE_DIR.mkdir(exist_ok=True)
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def tool_json(result: Any) -> dict:
+    """Read the JSON object out of an MCP tool result."""
+    sc = getattr(result, "structured_content", None)
+    if isinstance(sc, dict):
+        return sc
+    for block in getattr(result, "content", []) or []:
+        text = getattr(block, "text", None)
+        if text:
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError:
+                return {"text": text}
+    return {}
+
+
+class RelayWorker:
+    def __init__(self, door: FrontDoor) -> None:
+        load_dotenv()
+        self.url = os.environ["SIMHOURS_RELAY_URL"]
+        self.key = os.environ["SIMHOURS_RELAY_KEY"]  # never logged
+        self.door = door
+        self.session: ClientSession | None = None
+        self.stop = asyncio.Event()
+
+    # ---- connection, kept open and reused --------------------------------
+    async def run_forever(self) -> None:
+        backoff = 1
+        while not self.stop.is_set():
+            try:
+                await self._run_once()
+                backoff = 1
+            except Exception as exc:  # network drop, server restart, ...
+                log(f"relay connection lost: {type(exc).__name__}: {exc}; retry in {backoff}s")
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, 30)
+
+    async def _run_once(self) -> None:
+        headers = {"Authorization": f"Bearer {self.key}"}
+        async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(60, connect=15)) as http:
+            async with streamable_http_client(self.url, http_client=http) as (read, write, *_):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    self.session = session
+                    log(f"connected to relay; {POLLERS} pollers waiting for work")
+                    await asyncio.gather(*(self._poll(i) for i in range(POLLERS)))
+
+    async def _call(self, name: str, args: dict) -> dict:
+        assert self.session is not None
+        result = await self.session.call_tool(name, args)
+        return tool_json(result)
+
+    # ---- polling ----------------------------------------------------------
+    async def _poll(self, n: int) -> None:
+        while not self.stop.is_set():
+            got = await self._call("endpoint_inbox_next", {"wait_s": 20})
+            item = got.get("item")
+            if item:
+                asyncio.create_task(self._handle(item))
+
+    async def _handle(self, item: dict) -> None:
+        started = time.monotonic()
+        msg_id = item.get("message_id", "")
+        kind = item.get("kind")
+        tool = item.get("tool") or ""
+        args = item.get("args") or {}
+        reply: dict[str, Any] = {"message_id": msg_id}
+        try:
+            if kind in ("call", "health"):
+                if tool in SLOW_TOOLS:
+                    await self._call("endpoint_inbox_ack", {"message_id": msg_id})
+                # Run the tool off the event loop so pollers keep polling.
+                reply["output"] = await asyncio.to_thread(self.door.call, tool, args)
+            elif kind == "webhook":
+                reply["output"] = self.door.webhook(
+                    str(item.get("webhook_id") or msg_id), str(item.get("type") or ""), item.get("body")
+                )
+            elif kind == "probe":
+                reply["output"] = {"status": 200, "body": {"ok": True, "service": "harness"}}
+            else:
+                reply["error"] = {"code": "unknown_kind", "message": f"kind={kind}"}
+        except ToolError as e:
+            reply["error"] = {"code": e.code, "message": e.message[:500]}
+        except Exception as e:  # never crash the waiter on one bad order
+            log(f"error handling {kind}/{tool}: {type(e).__name__}: {e}")
+            reply["error"] = {"code": "internal_error", "message": str(e)[:500]}
+
+        try:
+            res = await self._call("endpoint_reply", reply)
+            status = res.get("status")
+        except Exception as e:
+            status = f"reply failed: {type(e).__name__}: {e}"
+        ms = int((time.monotonic() - started) * 1000)
+        ids = {k: args.get(k) for k in ("order_id", "request_id", "kind") if args.get(k)}
+        log(f"{kind}/{tool or item.get('type', '')} {ids} -> {status} in {ms} ms")
+
+
+def main() -> None:
+    door = FrontDoor(Store())
+    worker = RelayWorker(door)
+    log(f"harness starting (state in {Path(STATE_DIR).name}/)")
+    try:
+        asyncio.run(worker.run_forever())
+    except KeyboardInterrupt:
+        log("harness stopped by user (Ctrl+C)")
