@@ -1,0 +1,9 @@
+[project]
+name = "delivery-harness"
+version = "0.1.0"
+description = "TRP2 Week 2: a delivery harness that serves the Sim Hours Factory contract v1 over the Relay transport"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.3.0",
+    "python-dotenv>=1.2.4",
+]

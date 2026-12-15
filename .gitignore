@@ -1,0 +1,20 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# program materials (not ours to publish)
+docs/brief/
+
+# dependencies and build output
+node_modules/
+__pycache__/
+.venv/
+dist/
+*.log
+
+# local-only files (presentations, personal notes, runtime state)
+*.pptx
+notes/Week1_Presentation_Script.txt
+state/
+CLAUDE.md
