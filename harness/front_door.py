@@ -44,6 +44,7 @@ class FrontDoor:
         self.store = store
         # Set by the relay: called once per new order to start the work in the background.
         self.on_new_order: Callable[[str], None] | None = None
+        self.desk: Any = None  # the app behind the door (set by the relay)
 
     # ---- describe -------------------------------------------------------
     def describe(self, args: dict) -> dict:
@@ -121,9 +122,11 @@ class FrontDoor:
         return stored["answer"]
 
     def handle_delivery(self, args: dict) -> dict:
-        """Phase 2 placeholder. Phase 3 replaces this with the refund desk."""
+        """Pass the delivery to the product's live version (read once, at arrival)."""
         product_id = args.get("product_id") or ""
         version = (self.store.get("live_version", product_id) or {}).get("version", "0.0.0")
+        if self.desk is not None:
+            return self.desk.handle(args, version)
         return {
             "request_id": args["request_id"],
             "status": "deferred",
@@ -133,9 +136,21 @@ class FrontDoor:
 
     # ---- webhooks (world -> app) ----------------------------------------
     def webhook(self, webhook_id: str, wtype: str, body: Any) -> dict:
-        _, is_new = self.store.put_first(
+        stored, is_new = self.store.put_first(
             "webhook", webhook_id, {"type": wtype, "body": redact(body), "at": now_iso()}
         )
+        if not is_new:
+            return {}  # same webhook-id again: no new action
+        answer: dict = {}
+        if self.desk is not None and "approval" in wtype:
+            data = body.get("data", body) if isinstance(body, dict) else {}
+            product_id = (data or {}).get("product_id") or ""
+            if not product_id and len(self.store.all("live_version")) == 1:
+                product_id = next(iter(self.store.all("live_version")))
+            version = (self.store.get("live_version", product_id) or {}).get("version", "")
+            answer = self.desk.handle({"request_id": f"webhook-{webhook_id}", "kind": "approval.decided",
+                                       "product_id": product_id, "payload": data}, version)
+        self.store.put("webhook", webhook_id, {**stored, "answer": answer})
         return {}
 
     # ---- dispatch -------------------------------------------------------

@@ -108,8 +108,10 @@ class RelayWorker:
                 # Run the tool off the event loop so pollers keep polling.
                 reply["output"] = await asyncio.to_thread(self.door.call, tool, args)
             elif kind == "webhook":
-                reply["output"] = self.door.webhook(
-                    str(item.get("webhook_id") or msg_id), str(item.get("type") or ""), item.get("body")
+                await self._call("endpoint_inbox_ack", {"message_id": msg_id})  # may call the world: slow
+                reply["output"] = await asyncio.to_thread(
+                    self.door.webhook,
+                    str(item.get("webhook_id") or msg_id), str(item.get("type") or ""), item.get("body"),
                 )
             elif kind == "probe":
                 reply["output"] = {"status": 200, "body": {"ok": True, "service": "harness"}}
@@ -134,7 +136,10 @@ class RelayWorker:
 def main() -> None:
     from .orders import OrderWorker
 
+    from .halden.desk import Desk
+
     door = FrontDoor(Store())
+    door.desk = Desk(door.store)
     worker = RelayWorker(door, OrderWorker(door))
     log(f"harness starting (state in {Path(STATE_DIR).name}/)")
     try:
