@@ -1,0 +1,18 @@
+{
+  "request_id": "again-TK-105",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-16T01:08:00Z",
+  "payload": {
+    "order_id": "HO-105",
+    "ticket_id": "TK-105"
+  },
+  "steps": [],
+  "at": "2026-12-15T20:37:45+00:00",
+  "answer": {
+    "request_id": "again-TK-105",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Declined (R4): Final-sale item, not defective."
+  }
+}

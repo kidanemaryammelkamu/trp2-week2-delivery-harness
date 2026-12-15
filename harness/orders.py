@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .discovery import questions_for
 from .front_door import FrontDoor, now_iso, redact
 from .world import WorldClient, WorldError, is_real_world
 
@@ -28,7 +29,8 @@ REPO = Path(__file__).resolve().parent.parent
 CONVERSATIONS = REPO / "conversations"
 
 FIRST_VERSION = "1.0.0"
-MAX_QUESTIONS = 12  # discovery budget per order (Friday brief allows up to 60)
+MAX_QUESTIONS = 40  # discovery budget per order (Friday brief allows up to 60)
+DISCOVERY_SECONDS = 240  # stop starting new questions after 4 minutes
 
 
 def log(msg: str) -> None:
@@ -129,10 +131,12 @@ class OrderWorker:
             view = await w.call("view", {})
             self._save(order_id, "view.json", view)
             self._save(order_id, "tools_factory.json", await w.list_tools())
-            log(f"order {order_id}: view saved ({len(view.get('people') or [])} people)")
+            people = view.get("personas") or view.get("people") or []
+            log(f"order {order_id}: view saved ({len(people)} people)")
 
+            # Discovery BEFORE the bell: run 1 asked late and only 3 of 17 requirements counted.
             self.door.set_state(order_id, "discovering", "ask_person", "Asking the client's people.")
-            await self.discover(order_id, w, view)
+            await self.discover(order_id, world, people)
 
             # 2. Build. Phase 3: the app is our hand-written refund desk.
             #    TODO Phase 4: mold -> product repo -> agent stages -> gate.
@@ -154,25 +158,43 @@ class OrderWorker:
             self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
             log(f"order {order_id}: mark_build_complete -> {res}")
 
-    async def discover(self, order_id: str, w: WorldClient, view: dict) -> None:
-        """Ask each person their suggested questions, within the question budget."""
-        asked = 0
-        for person in view.get("people") or []:
+    async def discover(self, order_id: str, world: dict, people: list[dict]) -> int:
+        """Ask every person their questions: people in parallel, each on its own connection.
+
+        Stops starting new questions after DISCOVERY_SECONDS so the build phase
+        never runs out of time, and never asks more than MAX_QUESTIONS in total.
+        """
+        started = time.monotonic()
+        budget = {"left": MAX_QUESTIONS}
+
+        async def ask_one_person(person: dict) -> int:
             pid = person.get("id") or person.get("persona_id")
-            for q in (person.get("suggested_questions") or [])[:3]:
-                if asked >= MAX_QUESTIONS or not pid:
-                    return
-                question = str(q)[:500]
-                try:
-                    ans = await w.call("ask_person", {"persona_id": pid, "question": question})
-                except WorldError as e:
-                    ans = {"error": e.code, "message": e.message}
-                asked += 1
-                self._save(order_id, "questions.jsonl", {
-                    "persona_id": pid, "role": person.get("role"),
-                    "question": question, "answer": ans, "at": now_iso(),
-                })
-        log(f"order {order_id}: asked {asked} questions")
+            if not pid:
+                return 0
+            n = 0
+            try:
+                async with WorldClient(world, "factory") as w:
+                    for question in questions_for(person):
+                        if budget["left"] <= 0 or time.monotonic() - started > DISCOVERY_SECONDS:
+                            break
+                        budget["left"] -= 1
+                        try:
+                            res = await w.call("ask_person", {"persona_id": pid, "question": question}, tries=2)
+                            ans = res.get("reply") or res.get("answer") or res
+                        except WorldError as e:
+                            ans = {"error": e.code, "message": e.message}
+                        n += 1
+                        self._save(order_id, "questions.jsonl", {
+                            "persona_id": pid, "role": person.get("role"),
+                            "question": question, "answer": ans, "at": now_iso(),
+                        })
+            except Exception as e:  # one person failing must not stop the order
+                log(f"order {order_id}: asking {pid} stopped: {type(e).__name__}: {e}")
+            return n
+
+        counts = await asyncio.gather(*(ask_one_person(p) for p in people))
+        log(f"order {order_id}: asked {sum(counts)} questions in {int(time.monotonic() - started)} s")
+        return sum(counts)
 
     # ---- change order ----------------------------------------------------
     async def run_change(self, order_id: str, order: dict) -> None:

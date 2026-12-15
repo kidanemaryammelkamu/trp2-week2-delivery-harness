@@ -1,0 +1,46 @@
+{
+  "request_id": "webhook-msg_01a27b565872758ebada28e1880acaac_evt_12",
+  "kind": "approval.decided",
+  "version": "",
+  "virtual_now": null,
+  "payload": {
+    "by": "tomas",
+    "amount": 75200,
+    "subject": "TK-125",
+    "decision": "rejected",
+    "approval_id": "ap_4"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_note",
+      "args": {
+        "text": "Approval ap_4 was rejected; handed to a person.",
+        "ticket_id": "TK-125",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "note_no": 2,
+        "ok": true
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "with_person",
+        "ticket_id": "TK-125",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "status": "with_person"
+      }
+    }
+  ],
+  "at": "2026-12-15T20:32:10+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a27b565872758ebada28e1880acaac_evt_12",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Approval ap_4 rejected: no money moved; with a person."
+  }
+}

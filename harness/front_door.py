@@ -20,7 +20,7 @@ from .store import Store
 HARNESS_NAME = "kidan-delivery-harness"
 HARNESS_VERSION = "0.1.0"
 
-SECRET_WORDS = re.compile(r"token|secret|key|password|authorization", re.I)
+SECRET_WORDS = re.compile(r"token|secret|password|authorization|api_?key|^key$", re.I)
 
 
 def redact(value: Any) -> Any:
@@ -33,6 +33,11 @@ def redact(value: Any) -> Any:
     if isinstance(value, list):
         return [redact(v) for v in value]
     return value
+
+
+def scoped(run: str, key: str) -> str:
+    """Memory key for one run: the same ids (orders, tickets, approvals) repeat across runs."""
+    return f"{run}|{key}" if run else key
 
 
 def now_iso() -> str:
@@ -70,7 +75,10 @@ class FrontDoor:
             "product_id": product_id,
             "message": f"Order {order_id} accepted ({kind}).",
         }
-        stored, is_new = self.store.put_first("order_answer", order_id, answer)
+        # Order ids can repeat across runs (run 2 may reuse "halden-order-1"), so the
+        # "seen before" memory is kept per run.
+        run = str(args.get("run_id") or "")
+        stored, is_new = self.store.put_first("order_answer", scoped(run, order_id), answer)
         if is_new:
             # Full order kept locally (state/ is git-ignored) so a crash can resume.
             self.store.put("order", order_id, {**args, "received_at": now_iso()})
@@ -82,6 +90,13 @@ class FrontDoor:
             if self.on_new_order:
                 self.on_new_order(order_id)  # answer now; the work runs in the background
         return stored
+
+    def product_for_run(self, run: str) -> str:
+        """The product of this run's first order (for webhooks that name no product)."""
+        for oid, o in self.store.all("order").items():
+            if str(o.get("run_id") or "") == run and (o.get("kind") or "new_product") != "change":
+                return o.get("product_id") or oid
+        return ""
 
     def order_ids(self) -> list[str]:
         return list(self.store.all("order").keys())
@@ -111,13 +126,14 @@ class FrontDoor:
         if not request_id:
             raise ToolError("invalid_arguments", "request_id is required")
 
-        earlier = self.store.get("delivery", request_id)
+        key = scoped(str(args.get("_run") or ""), request_id)
+        earlier = self.store.get("delivery", key)
         if earlier is not None:
             return earlier["answer"]  # same request_id -> the first result, no new action
 
         answer = self.handle_delivery(args)
         stored, _ = self.store.put_first(
-            "delivery", request_id, {"answer": answer, "args": redact(args), "at": now_iso()}
+            "delivery", key, {"answer": answer, "args": redact(args), "at": now_iso()}
         )
         return stored["answer"]
 
@@ -135,22 +151,23 @@ class FrontDoor:
         }
 
     # ---- webhooks (world -> app) ----------------------------------------
-    def webhook(self, webhook_id: str, wtype: str, body: Any) -> dict:
+    def webhook(self, webhook_id: str, wtype: str, body: Any, run: str = "") -> dict:
+        key = scoped(run, webhook_id)
         stored, is_new = self.store.put_first(
-            "webhook", webhook_id, {"type": wtype, "body": redact(body), "at": now_iso()}
+            "webhook", key, {"type": wtype, "body": redact(body), "at": now_iso()}
         )
         if not is_new:
             return {}  # same webhook-id again: no new action
         answer: dict = {}
         if self.desk is not None and "approval" in wtype:
             data = body.get("data", body) if isinstance(body, dict) else {}
-            product_id = (data or {}).get("product_id") or ""
+            product_id = (data or {}).get("product_id") or self.product_for_run(run)
             if not product_id and len(self.store.all("live_version")) == 1:
                 product_id = next(iter(self.store.all("live_version")))
             version = (self.store.get("live_version", product_id) or {}).get("version", "")
             answer = self.desk.handle({"request_id": f"webhook-{webhook_id}", "kind": "approval.decided",
-                                       "product_id": product_id, "payload": data}, version)
-        self.store.put("webhook", webhook_id, {**stored, "answer": answer})
+                                       "product_id": product_id, "payload": data, "_run": run}, version)
+        self.store.put("webhook", key, {**stored, "answer": answer})
         return {}
 
     # ---- dispatch -------------------------------------------------------

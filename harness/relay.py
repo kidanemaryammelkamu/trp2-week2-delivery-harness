@@ -81,15 +81,17 @@ class RelayWorker:
                     log(f"connected to relay; {POLLERS} pollers waiting for work")
                     await asyncio.gather(*(self._poll(i) for i in range(POLLERS)))
 
-    async def _call(self, name: str, args: dict) -> dict:
+    async def _call(self, name: str, args: dict, timeout: float = 30) -> dict:
         assert self.session is not None
-        result = await self.session.call_tool(name, args)
+        # Heartbeat: a relay call that hangs (run 1 froze for 9 minutes) raises here,
+        # the poll loop fails, and run_forever opens a fresh connection.
+        result = await self.session.call_tool(name, args, read_timeout_seconds=timeout)
         return tool_json(result)
 
     # ---- polling ----------------------------------------------------------
     async def _poll(self, n: int) -> None:
         while not self.stop.is_set():
-            got = await self._call("endpoint_inbox_next", {"wait_s": 20})
+            got = await self._call("endpoint_inbox_next", {"wait_s": 20}, timeout=35)
             item = got.get("item")
             if item:
                 asyncio.create_task(self._handle(item))
@@ -100,6 +102,9 @@ class RelayWorker:
         kind = item.get("kind")
         tool = item.get("tool") or ""
         args = item.get("args") or {}
+        run_id = str(item.get("run_id") or args.get("run_id") or "")
+        if tool == "deliver" and run_id:
+            args = {**args, "_run": run_id}  # local memory is kept per run (ids repeat across runs)
         reply: dict[str, Any] = {"message_id": msg_id}
         try:
             if kind in ("call", "health"):
@@ -112,6 +117,7 @@ class RelayWorker:
                 reply["output"] = await asyncio.to_thread(
                     self.door.webhook,
                     str(item.get("webhook_id") or msg_id), str(item.get("type") or ""), item.get("body"),
+                    run_id,
                 )
             elif kind == "probe":
                 reply["output"] = {"status": 200, "body": {"ok": True, "service": "harness"}}
@@ -123,11 +129,15 @@ class RelayWorker:
             log(f"error handling {kind}/{tool}: {type(e).__name__}: {e}")
             reply["error"] = {"code": "internal_error", "message": str(e)[:500]}
 
-        try:
-            res = await self._call("endpoint_reply", reply)
-            status = res.get("status")
-        except Exception as e:
-            status = f"reply failed: {type(e).__name__}: {e}"
+        status = "not sent"
+        for attempt in range(4):  # the line may be reconnecting: try again on the new one
+            try:
+                res = await self._call("endpoint_reply", reply)
+                status = res.get("status")
+                break
+            except Exception as e:
+                status = f"reply failed: {type(e).__name__}: {e}"
+                await asyncio.sleep(3)
         ms = int((time.monotonic() - started) * 1000)
         ids = {k: args.get(k) for k in ("order_id", "request_id", "kind") if args.get(k)}
         log(f"{kind}/{tool or item.get('type', '')} {ids} -> {status} in {ms} ms")

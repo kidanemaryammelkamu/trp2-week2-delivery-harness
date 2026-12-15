@@ -1,0 +1,19 @@
+{
+  "kind": "change",
+  "world": {
+    "mcp_url": "https://simhours.10academy.org/api/mcp",
+    "app_token": "<redacted>",
+    "expires_at": "2026-12-15T22:13:05+00:00",
+    "inbound_url": "https://simhours.10academy.org/api/hooks/runs/01a27b56-5872-758e-bada-28e1880acaac",
+    "factory_token": "<redacted>",
+    "inbound_secret": "<redacted>",
+    "webhook_secret": "<redacted>"
+  },
+  "run_id": "01a27b56-5872-758e-bada-28e1880acaac",
+  "order_id": "halden-change-1",
+  "product_id": "halden-order-1",
+  "client_name": "Halden Trail",
+  "virtual_now": "2026-12-14T20:00:00Z",
+  "request_text": "Our holiday returns policy starts now. Orders delivered from November 15 to December 31 get 45 days for a full refund; other orders keep 30. Store credit for late returns gets a 10% bonus on the credit amount, after the label fee. And finance wants to see more of the refunds: the approval limit drops to $150. Everything else stays the same.",
+  "received_at": "2026-12-15T20:18:13+00:00"
+}

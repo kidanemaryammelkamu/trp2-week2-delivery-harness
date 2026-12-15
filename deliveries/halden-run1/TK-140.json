@@ -1,0 +1,169 @@
+{
+  "request_id": "TK-140",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-15T21:00:00Z",
+  "payload": {
+    "order_id": "HO-140",
+    "ticket_id": "TK-140"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-140"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "Returning the trekking pole tips from HO-140, unused.",
+        "ticket": {
+          "id": "TK-140",
+          "customer": "cust-140",
+          "email": "mo.reyes@example.com",
+          "order_id": "HO-140",
+          "channel": "email",
+          "text": "Returning the trekking pole tips from HO-140, unused.",
+          "status": "open",
+          "created_at": "2026-12-15T16:00:00-05:00"
+        },
+        "ticket_id": "TK-140"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-140"
+      },
+      "result": {
+        "order": {
+          "id": "HO-140",
+          "customer": "cust-140",
+          "email": "mo.reyes@example.com",
+          "delivered_on": "2026-12-11",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "pole-tips",
+              "name": "Trekking pole tips",
+              "qty": 1,
+              "paid": 1200,
+              "list_price": 1200,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 1200
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-140"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-140",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "payments_label",
+      "args": {
+        "free": false,
+        "line_id": "L1",
+        "order_id": "HO-140",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "free": false,
+        "label_id": "lb_30",
+        "ok": true
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "amount": 400,
+        "reason": "Ticket TK-140: rules R1, R5, holiday-45",
+        "line_id": "L1",
+        "order_id": "HO-140",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_31",
+        "remaining": 800,
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We've issued a refund of $4.00. (Policy R1, R5, holiday-45)",
+        "ticket_id": "TK-140",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "TK-140",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-15T20:35:02+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "refund",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-140",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 400,
+    "needs_approval": false,
+    "rules": [
+      "R1",
+      "R5",
+      "holiday-45"
+    ],
+    "reason": "Day 4, within 45 days.",
+    "label_free": false,
+    "policy_version": "2"
+  },
+  "answer": {
+    "request_id": "TK-140",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Refund $4.00 issued (R1, R5, holiday-45)."
+  }
+}

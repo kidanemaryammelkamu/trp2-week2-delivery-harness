@@ -1,0 +1,139 @@
+{
+  "request_id": "TK-122",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-15T14:00:00Z",
+  "payload": {
+    "order_id": "HO-122",
+    "ticket_id": "TK-122"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-122"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "Can I return the softshell vest from HO-122 for a refund? Unused.",
+        "ticket": {
+          "id": "TK-122",
+          "customer": "cust-122",
+          "email": "uma.young@example.com",
+          "order_id": "HO-122",
+          "channel": "email",
+          "text": "Can I return the softshell vest from HO-122 for a refund? Unused.",
+          "status": "open",
+          "created_at": "2026-12-15T09:00:00-05:00"
+        },
+        "ticket_id": "TK-122"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-122"
+      },
+      "result": {
+        "order": {
+          "id": "HO-122",
+          "customer": "cust-122",
+          "email": "uma.young@example.com",
+          "delivered_on": "2026-11-10",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "softshell-vest",
+              "name": "Softshell vest",
+              "qty": 1,
+              "paid": 11000,
+              "list_price": 11000,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 11000
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-122"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-122",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Your item is past the 30-day refund window, so a refund isn't possible, but we can offer store credit of $112.20 or an exchange. Which would you prefer? (Policy R2, R5, holiday-bonus)",
+        "ticket_id": "TK-122",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "waiting_on_customer",
+        "ticket_id": "TK-122",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "ok": true,
+        "status": "waiting_on_customer"
+      }
+    }
+  ],
+  "at": "2026-12-15T20:32:00+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "refund",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-122",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "offer_credit_or_exchange",
+    "amount": 11220,
+    "needs_approval": false,
+    "rules": [
+      "R2",
+      "R5",
+      "holiday-bonus"
+    ],
+    "reason": "Day 35: late return; store credit 11220 or an exchange, no refund.",
+    "label_free": false,
+    "policy_version": "2"
+  },
+  "answer": {
+    "request_id": "TK-122",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Offered store credit $112.20 or an exchange (R2, R5, holiday-bonus)."
+  }
+}

@@ -41,7 +41,9 @@ SYSTEM = (
     "one kit part returned, if only part of a kit comes back, else null. reason: defective = broke or "
     "failed in normal use; damaged = arrived broken/cracked; wrong_item = we sent the wrong thing; "
     "too_big_or_small = fit; changed_mind = no longer wanted. unused = true if unworn/unused/tags on, "
-    "false if used or worn. missing_parts = the return lacks parts it was sold with. "
+    "false if used or worn. missing_parts = an item comes back lacking accessories or pieces it was sold with "
+    "(e.g. no stuff sack, no charger). Returning only ONE part of a kit while keeping the others is NOT "
+    "missing_parts: set kit_part instead. "
     "injury_or_safety = anyone hurt, burned, fire, flare-up, leak of fuel, or any safety incident. "
     "legal_threat = lawyer, sue, court, legal action. declined_replacement = customer refuses a replacement."
 )
@@ -50,7 +52,7 @@ INJURY = re.compile(r"\b(burn(ed|t)?|injur\w*|hurt|bleed\w*|hospital|fire|flare[
 LEGAL = re.compile(r"\b(lawyer|attorney|sue|suing|lawsuit|legal action|court|small claims)\b", re.I)
 DAMAGED = re.compile(r"\b(arrived|came|delivered)\b.{0,40}\b(broken|cracked|damaged|smashed|torn)\b|\b(cracked|smashed)\b", re.I)
 DEFECT = re.compile(r"\b(defect\w*|broke|broken|stopped working|doesn'?t work|not working|faulty|leak\w*|ripped|seam)\b", re.I)
-WRONG = re.compile(r"\b(wrong (item|size|colou?r|one)|not what i ordered|sent me the wrong)\b", re.I)
+WRONG = re.compile(r"\b(wrong (item|colou?r|one|product)|not what i ordered|sent me the wrong|sent the wrong)\b", re.I)
 USED = re.compile(r"\b(worn|used it|wore|after (a|one|two|\d+) (hike|trip|use)s?|washed)\b", re.I)
 MISSING = re.compile(r"\b(missing|without the|lost the|no longer have the)\b", re.I)
 CREDIT = re.compile(r"\bstore credit\b|\bcredit\b", re.I)
@@ -76,9 +78,12 @@ def keyword_read(text: str, lines: list[dict]) -> dict:
     chosen = [l["line_id"] for l in lines if l.get("name") and l["name"].lower() in t.lower()]
     kit_part = None
     for l in lines:
-        for part in (l.get("kit_parts") or {}):
-            if re.search(rf"\b{re.escape(part)}\b", t, re.I) and re.search(r"\bonly\b", t, re.I):
-                kit_part, chosen = part, [l["line_id"]]
+        parts = list(l.get("kit_parts") or {})
+        named = [p for p in parts if re.search(rf"\b{re.escape(p)}s?\b", t, re.I)]
+        kept = [p for p in named if re.search(rf"\bkeep(ing)?\b[^.]{{0,30}}\b{re.escape(p)}", t, re.I)]
+        returned = [p for p in named if p not in kept]
+        if len(parts) > 1 and len(returned) == 1:  # one part back, the rest kept
+            kit_part, chosen = returned[0], [l["line_id"]]
     m = re.search(r"\b(?:order\s*(?:#|no\.?|number)?\s*)([A-Z]{1,4}-?\d{3,}|\d{4,})\b", t, re.I)
     e = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", t)
     return {

@@ -1,0 +1,18 @@
+{
+  "request_id": "again-TK-124",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-16T01:14:00Z",
+  "payload": {
+    "order_id": "HO-124",
+    "ticket_id": "TK-124"
+  },
+  "steps": [],
+  "at": "2026-12-15T20:37:49+00:00",
+  "answer": {
+    "request_id": "again-TK-124",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Refund $240.00 needs approval (R1, R5, holiday-45, R10); requested ap_3."
+  }
+}

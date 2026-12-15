@@ -1,0 +1,18 @@
+{
+  "kind": "new_product",
+  "world": {
+    "mcp_url": "https://simhours.10academy.org/api/mcp",
+    "app_token": "<redacted>",
+    "expires_at": "2026-12-15T22:13:05+00:00",
+    "inbound_url": "https://simhours.10academy.org/api/hooks/runs/01a27b56-5872-758e-bada-28e1880acaac",
+    "factory_token": "<redacted>",
+    "inbound_secret": "<redacted>",
+    "webhook_secret": "<redacted>"
+  },
+  "run_id": "01a27b56-5872-758e-bada-28e1880acaac",
+  "order_id": "halden-order-1",
+  "client_name": "Halden Trail",
+  "virtual_now": "2026-12-13T23:00:00Z",
+  "request_text": "We sell outdoor gear online and get about 400 return and refund requests a week. We want software that reads each request, checks the order, applies our returns policy, refunds or offers credit or an exchange, asks the customer when something is missing, and passes the odd ones to my team. Any refund over our approval limit needs one of us to approve it in our team chat first. Every decision should say which part of the policy it rests on. We measure success by how many routine tickets close without my team touching them, with zero refunds that break the policy.",
+  "received_at": "2026-12-15T20:13:04+00:00"
+}

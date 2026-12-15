@@ -20,6 +20,10 @@ from mcp.client.streamable_http import streamable_http_client
 from .mcp_util import tool_json
 
 # Errors where trying again later can help (service brownout, network blip).
+CALL_TIMEOUT = 12  # seconds per world call before we retry
+SLOW_CALL_TIMEOUT = 45  # people answer slowly (ask_person)
+SLOW_WORLD_TOOLS = {"ask_person", "view", "mark_build_complete", "report_change_live"}
+
 RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate")
 
 
@@ -29,6 +33,32 @@ class WorldError(Exception):
         self.tool = tool
         self.code = code
         self.message = message
+
+
+def unwrap(data: dict, is_error: bool) -> tuple[bool, dict, str, str]:
+    """Open the world's envelopes. Returns (ok, payload, error_code, error_text).
+
+    Layer 1 (world):   {"ok": true, "data": ..., "error": null, "grade": null}
+    Layer 2 (service): {"status": "ok", "replayed": false, "response": {...}}
+    """
+    if isinstance(data, dict) and "ok" in data and "data" in data:
+        if not data.get("ok"):
+            err = data.get("error")
+            err = err if isinstance(err, dict) else {"code": "error", "message": str(err)}
+            return False, {}, str(err.get("code") or "error"), str(err.get("message") or err)
+        data = data.get("data")
+    if isinstance(data, dict) and "response" in data and "status" in data:
+        status = str(data.get("status")).lower()
+        if status not in ("ok", "success", "200"):
+            return False, {}, status, str(data.get("response"))[:400]
+        data = data.get("response")
+    if not isinstance(data, dict):
+        data = {"value": data}
+    if is_error:
+        err = data.get("error") if isinstance(data.get("error"), dict) else {}
+        return False, data, str(data.get("code") or err.get("code") or "error"), \
+            str(data.get("text") or err.get("message") or data)
+    return True, data, "", ""
 
 
 def is_real_world(world: dict | None) -> bool:
@@ -62,8 +92,15 @@ class WorldClient:
         for cm in (self._session_cm, self._streams_cm, self._http):
             try:
                 await cm.__aexit__(None, None, None)
-            except Exception:
+            except BaseException:  # a broken connection may raise CancelledError here
                 pass
+
+    async def _reconnect(self) -> None:
+        """Leave a stuck connection behind and open a new one."""
+        try:
+            await self.__aenter__()
+        except Exception:
+            await asyncio.sleep(1)
 
     async def list_tools(self) -> list[dict]:
         assert self.session is not None
@@ -78,13 +115,20 @@ class WorldClient:
         assert self.session is not None
         wait = 1.0
         for attempt in range(1, tries + 1):
-            result = await self.session.call_tool(tool, args)
-            data = tool_json(result)
-            if not getattr(result, "is_error", False):
+            limit = SLOW_CALL_TIMEOUT if tool in SLOW_WORLD_TOOLS else CALL_TIMEOUT
+            try:
+                # A hung call must not eat the 60 s delivery deadline: give up after
+                # `limit` seconds and retry on a fresh connection
+                # (safe: every write carries an idempotency_key).
+                result = await self.session.call_tool(tool, args, read_timeout_seconds=limit)
+            except Exception as e:
+                if attempt < tries:
+                    await self._reconnect()
+                    continue
+                raise WorldError(tool, "timeout", f"{type(e).__name__}: no answer in {limit} s")
+            ok, data, code, text = unwrap(tool_json(result), bool(getattr(result, "is_error", False)))
+            if ok:
                 return data
-            err = data.get("error") if isinstance(data.get("error"), dict) else {}
-            code = str(data.get("code") or err.get("code") or "error")
-            text = str(data.get("text") or err.get("message") or data)
             if attempt < tries and any(w in text.lower() for w in RETRYABLE):
                 await asyncio.sleep(wait)
                 wait *= 2

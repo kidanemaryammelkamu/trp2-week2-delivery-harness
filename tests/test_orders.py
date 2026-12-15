@@ -25,7 +25,7 @@ class FakeWorld:
     async def list_tools(self):
         return [{"name": "view"}]
 
-    async def call(self, tool, args):
+    async def call(self, tool, args, tries=4):
         CALLS.append((tool, args))
         if tool == "view":
             return {"brief": "Refund desk", "people": [
@@ -54,7 +54,9 @@ def test_new_order_goes_live_and_rings_the_bell():
     door.submit_order({"order_id": "o1", "product_id": "p1", "world": WORLD})
     asyncio.run(worker.run_new("o1", door.store.get("order", "o1")))
     tools = [t for t, _ in CALLS]
-    assert tools[0] == "view" and tools.count("ask_person") == 3
+    assert tools[0] == "view" and tools.count("ask_person") >= 3
+    asked = [a["question"] for t, a in CALLS if t == "ask_person"]
+    assert "What is the refund window?" in asked and len(asked) == len(set((a, ) for a in asked))
     assert tools[-1] == "mark_build_complete"
     release = CALLS[-1][1]["release"]
     assert release["product_id"] == "p1" and release["version"] == "1.0.0"

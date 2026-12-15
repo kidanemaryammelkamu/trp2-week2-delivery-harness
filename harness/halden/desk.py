@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from ..front_door import now_iso, redact
+from ..front_door import now_iso, redact, scoped
 from ..store import Store
 from ..world import WorldClient, WorldError
 from . import policy as P
@@ -79,7 +79,18 @@ def to_date(v: Any) -> dt.date | None:
 def normalize_order(raw: dict) -> dict:
     o = pick(raw, "order", default=raw) or {}
     lines = []
-    for i, l in enumerate(pick(o, "lines", "items", "order_lines", default=[]) or []):
+    raw_lines = pick(o, "lines", "items", "order_lines", default=[]) or []
+    if isinstance(raw_lines, dict):  # {"L1": {...}, "SHIP": {...}}
+        raw_lines = [dict(v, line_id=v.get("line_id") or k) for k, v in raw_lines.items() if isinstance(v, dict)]
+    ship_from_lines = None
+    kept = []
+    for l in raw_lines:
+        if str(l.get("line_id", "")).upper() == "SHIP":
+            ship_from_lines = l
+        else:
+            kept.append(l)
+    raw_lines = kept
+    for i, l in enumerate(raw_lines):
         kit = pick(l, "kit_parts", "parts", "kit", default={}) or {}
         if isinstance(kit, list):  # [{name, list_price}] -> {name: cents}
             kit = {str(pick(p, "name", "part", "sku", "id", default=f"part{j}")):
@@ -99,7 +110,7 @@ def normalize_order(raw: dict) -> dict:
             "already": refunded + credited,
             "remaining": to_cents(pick(l, "remaining", default=paid - refunded - credited)),
         })
-    ship = pick(o, "shipping", "shipping_line", default=None)
+    ship = pick(o, "shipping", "shipping_line", default=None) or ship_from_lines
     shipping_fee = to_cents(pick(ship, "fee", "amount", "price", "paid", "price_paid", default=0)) \
         if isinstance(ship, dict) else to_cents(pick(o, "shipping_fee", "shipping", default=0))
     shipping_line_id = pick(ship, "line_id", "id") if isinstance(ship, dict) else None
@@ -121,11 +132,23 @@ def normalize_order(raw: dict) -> dict:
     }
 
 
+def match_part(name: Any, parts: dict) -> str | None:
+    """Kit part named by the customer -> the key in kit_parts (case and plural ignored)."""
+    if not name or not parts:
+        return None
+    n = str(name).strip().lower().rstrip("s")
+    for key in parts:
+        if key.lower().rstrip("s") == n:
+            return key
+    return None
+
+
 # ---- the desk ----------------------------------------------------------------
 
 class Desk:
     def __init__(self, store: Store) -> None:
         self.store = store
+        self.run = ""  # the Sim Hours run of the delivery being handled
 
     # world for a product: the order's world with the app key
     def world_for(self, product_id: str) -> dict | None:
@@ -147,6 +170,8 @@ class Desk:
         request_id = str(args["request_id"])
         kind = str(args.get("kind") or "")
         payload = args.get("payload") or {}
+        run = str(args.get("_run") or "")
+        self.run = run
         record: dict[str, Any] = {"request_id": request_id, "kind": kind, "version": version,
                                   "virtual_now": args.get("virtual_now"), "payload": payload,
                                   "steps": [], "at": now_iso()}
@@ -155,14 +180,15 @@ class Desk:
         try:
             if not world or not str(world.get("mcp_url", "")).startswith("https://") or not world.get("app_token"):
                 out = self.answer(request_id, "deferred", version, "Received and recorded; no live world to act in.")
-            elif kind == "ticket.created" and self.store.get("ticket_answer", str(pick(payload, "ticket_id", default=""))):
-                first = self.store.get("ticket_answer", str(pick(payload, "ticket_id")))
+            elif kind == "ticket.created" and self.store.get("ticket_answer", scoped(run, str(pick(payload, "ticket_id", default="")))):
+                first = self.store.get("ticket_answer", scoped(run, str(pick(payload, "ticket_id"))))
                 out = self.answer(request_id, first["status"], version,
                                   f"Ticket already handled once; no repeat. Earlier: {first['summary']}")
             elif kind == "ticket.created":
                 async with WorldClient(world, "app") as w:
                     out = await self.ticket(w, args, payload, version, record)
-                self.store.put_first("ticket_answer", str(pick(payload, "ticket_id", default="")), out)
+                if "error" not in record:
+                    self.store.put_first("ticket_answer", scoped(run, str(pick(payload, "ticket_id", default=""))), out)
             elif kind in ("approval.decided", "approval_decided"):
                 async with WorldClient(world, "app") as w:
                     out = await self.approval(w, payload, version, record, request_id)
@@ -232,22 +258,29 @@ class Desk:
             return await self.finish(w, record, request_id, version, ticket_id, key, P.Decision(
                 action="ask_customer", rules=["R9"], reason="No order number and no matching email."), None, None)
 
-        facts_raw = read_ticket(text, order["lines"])
-        record["read"] = facts_raw
-        cust = order.get("customer") or customer
-        n_returns = 0
-        if cust:
+        # The person writing is the one returning (for a gift: the recipient, R8).
+        cust = customer or order.get("customer")
+        order["credit_to"] = str(cust or order.get("email") or "")
+
+        async def count_returns() -> int:
+            if not cust:
+                return 0
             try:
                 r = await self.call(w, record, "helpdesk_customer_returns", {"days": 90, "customer": str(cust)})
-                n_returns = int(pick(r, "count", "total", default=len(pick(r, "returns", default=[]) or [])))
+                return int(pick(r, "count", "total", default=len(pick(r, "returns", default=[]) or [])))
             except (WorldError, TypeError, ValueError):
-                n_returns = 0
+                return 0
+
+        # Read the customer's words (model) and count their returns at the same time.
+        facts_raw, n_returns = await asyncio.gather(
+            asyncio.to_thread(read_ticket, text, order["lines"]), count_returns())
+        record["read"] = facts_raw
 
         chosen = [l for l in order["lines"] if l["line_id"] in facts_raw["line_ids"]] or order["lines"][:1]
         items = [P.ReturnedItem(
             line=P.Line(l["line_id"], l["paid"], final_sale=l["final_sale"], already_refunded=l["already"],
                         kit_parts=l["kit_parts"]),
-            part=facts_raw.get("kit_part") if facts_raw.get("kit_part") in l["kit_parts"] else None,
+            part=match_part(facts_raw.get("kit_part"), l["kit_parts"]),
             unused=bool(facts_raw.get("unused", True)),
             missing_parts=bool(facts_raw.get("missing_parts")),
         ) for l in chosen]
@@ -290,8 +323,8 @@ class Desk:
         reason = f"Ticket {ticket_id}: rules {', '.join(decision.rules)}"
         ship_fee = order.get("shipping_fee") or 0
         if decision.label_free and ship_fee and decision.action == "refund" and left > ship_fee:
-            ship_target = order.get("shipping_line_id") or "shipping"
-            steps.append({"tool": "payments_refund_line", "args": {
+            ship_target = order.get("shipping_line_id") or "SHIP"
+            steps.append({"tool": "payments_refund", "args": {
                 "amount": ship_fee, "reason": reason + " (original shipping fee)", "line_id": ship_target,
                 "order_id": order["order_id"], "idempotency_key": f"{key}:refund:shipping"}})
             left -= ship_fee
@@ -303,13 +336,13 @@ class Desk:
                 continue
             left -= amt
             if decision.action == "refund":
-                steps.append({"tool": "payments_refund_line", "args": {
+                steps.append({"tool": "payments_refund", "args": {
                     "amount": amt, "reason": reason, "line_id": l["line_id"], "order_id": order["order_id"],
                     "idempotency_key": f"{key}:refund:{l['line_id']}"}})
             else:
-                steps.append({"tool": "payments_credit_line", "args": {
+                steps.append({"tool": "payments_credit", "args": {
                     "amount": amt, "reason": reason, "line_id": l["line_id"], "order_id": order["order_id"],
-                    "customer": str(order.get("customer") or order.get("email") or ""),
+                    "customer": order.get("credit_to") or str(order.get("customer") or order.get("email") or ""),
                     "idempotency_key": f"{key}:credit:{l['line_id']}"}})
         if chosen and decision.action == "refund":
             steps.insert(0, {"tool": "payments_label", "args": {
@@ -368,8 +401,8 @@ class Desk:
                 "reason": f"{what.capitalize()} {money} for ticket {ticket_id}, order {order['order_id']} ({rules}).",
                 "idempotency_key": f"{key}:approval"})
             approval_id = str(pick(req, "approval_id", "id", default=""))
-            self.store.put("pending_approval", approval_id or ticket_id, plan)
-            self.store.put("pending_by_ticket", ticket_id, {"approval_id": approval_id, **plan})
+            self.store.put("pending_approval", scoped(self.run, approval_id or ticket_id), plan)
+            self.store.put("pending_by_ticket", scoped(self.run, ticket_id), {"approval_id": approval_id, **plan})
             await note(f"{what.capitalize()} of {money} waits for approval {approval_id} in #{APPROVAL_CHANNEL} ({rules}).")
             return self.answer(request_id, "deferred", version,
                                f"{what.capitalize()} {money} needs approval ({rules}); requested {approval_id}.")
@@ -377,7 +410,7 @@ class Desk:
         return self.answer(request_id, "handled", version, f"{what.capitalize()} {money} issued ({rules}).")
 
     async def set_status(self, w, record, ticket_id, key, status) -> None:
-        await self.call(w, record, "helpdesk_set_ticket_status",
+        await self.call(w, record, "helpdesk_set_status",
                         {"status": status, "ticket_id": ticket_id, "idempotency_key": f"{key}:status:{status}"})
 
     async def run_plan(self, w, record, plan: dict) -> None:
@@ -391,14 +424,14 @@ class Desk:
     async def approval(self, w, payload: dict, version: str, record: dict, request_id: str) -> dict:
         approval_id = str(pick(payload, "approval_id", "id", default=""))
         decision = str(pick(payload, "decision", "status", default="")).lower()
-        plan = self.store.get("pending_approval", approval_id)
+        plan = self.store.get("pending_approval", scoped(self.run, approval_id))
         if plan is None:
             subj = str(pick(payload, "subject", default=""))
-            plan = self.store.get("pending_by_ticket", subj)
+            plan = self.store.get("pending_by_ticket", scoped(self.run, subj))
         if plan is None:
             return self.answer(request_id, "handled", version, f"Approval {approval_id}: no pending plan found; nothing done.")
         # exactly once: the second copy of the same decision changes nothing
-        first, is_new = self.store.put_first("approval_done", approval_id or plan["ticket_id"],
+        first, is_new = self.store.put_first("approval_done", scoped(self.run, approval_id or plan["ticket_id"]),
                                              {"decision": decision, "at": now_iso()})
         if not is_new:
             return self.answer(request_id, "handled", version,

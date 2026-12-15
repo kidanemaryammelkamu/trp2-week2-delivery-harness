@@ -1,0 +1,143 @@
+{
+  "request_id": "TK-125",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-15T15:30:00Z",
+  "payload": {
+    "order_id": "HO-125",
+    "ticket_id": "TK-125"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-125"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "Returning the paddle board from HO-125, never used.",
+        "ticket": {
+          "id": "TK-125",
+          "customer": "cust-125",
+          "email": "xan.baker@example.com",
+          "order_id": "HO-125",
+          "channel": "email",
+          "text": "Returning the paddle board from HO-125, never used.",
+          "status": "open",
+          "created_at": "2026-12-15T10:30:00-05:00"
+        },
+        "ticket_id": "TK-125"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-125"
+      },
+      "result": {
+        "order": {
+          "id": "HO-125",
+          "customer": "cust-125",
+          "email": "xan.baker@example.com",
+          "delivered_on": "2026-12-09",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "paddle-board",
+              "name": "Paddle board",
+              "qty": 1,
+              "paid": 76000,
+              "list_price": 76000,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 76000
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-125"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-125",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "teamchat_request_approval",
+      "args": {
+        "amount": 75200,
+        "channel": "refund-approvals",
+        "subject": "TK-125",
+        "reason": "Refund $752.00 for ticket TK-125, order HO-125 (R1, R5, holiday-45, R10).",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "approval_id": "ap_4",
+        "ok": true,
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_note",
+      "args": {
+        "text": "Refund of $752.00 waits for approval ap_4 in #refund-approvals (R1, R5, holiday-45, R10).",
+        "ticket_id": "TK-125",
+        "idempotency_key": "<redacted>"
+      },
+      "result": {
+        "note_no": 1,
+        "ok": true
+      }
+    }
+  ],
+  "at": "2026-12-15T20:32:00+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "unclear",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-125",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 75200,
+    "needs_approval": true,
+    "rules": [
+      "R1",
+      "R5",
+      "holiday-45",
+      "R10"
+    ],
+    "reason": "Day 6, within 45 days.",
+    "label_free": false,
+    "policy_version": "2"
+  },
+  "answer": {
+    "request_id": "TK-125",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "Refund $752.00 needs approval (R1, R5, holiday-45, R10); requested ap_4."
+  }
+}
