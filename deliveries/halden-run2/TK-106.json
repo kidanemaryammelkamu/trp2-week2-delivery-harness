@@ -1,0 +1,95 @@
+{
+  "request_id": "TK-106",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-12-14T15:20:00Z",
+  "payload": {
+    "order_id": "",
+    "ticket_id": "TK-106"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-106"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "I want to return the stove I bought last month. It isn't what I expected.",
+        "ticket": {
+          "id": "TK-106",
+          "customer": "cust-106",
+          "email": "jordan.lee@example.net",
+          "order_id": "",
+          "channel": "email",
+          "text": "I want to return the stove I bought last month. It isn't what I expected.",
+          "status": "open",
+          "created_at": "2026-12-14T10:20:00-05:00"
+        },
+        "ticket_id": "TK-106"
+      }
+    },
+    {
+      "tool": "payments_find_orders",
+      "args": {
+        "query": "jordan.lee@example.net"
+      },
+      "result": {
+        "order_ids": []
+      }
+    },
+    {
+      "tool": "payments_find_orders",
+      "args": {
+        "query": "cust-106"
+      },
+      "result": {
+        "order_ids": []
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Thanks for getting in touch. To look into this return, please send us your order number or the email address used on the order. (Policy R9)",
+        "ticket_id": "TK-106",
+        "idempotency_key": "TK-106:reply:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "waiting_on_customer",
+        "ticket_id": "TK-106",
+        "idempotency_key": "TK-106:status:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "status": "waiting_on_customer"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:26:10+00:00",
+  "decision": {
+    "action": "ask_customer",
+    "amount": 0,
+    "needs_approval": false,
+    "rules": [
+      "R9"
+    ],
+    "reason": "No order number and no matching email.",
+    "label_free": false,
+    "policy_version": "1"
+  },
+  "answer": {
+    "request_id": "TK-106",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Asked for the order number or order email (R9). No other action."
+  }
+}

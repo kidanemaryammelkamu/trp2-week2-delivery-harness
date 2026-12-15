@@ -1,0 +1,143 @@
+{
+  "request_id": "TK-139",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-15T20:00:00Z",
+  "payload": {
+    "order_id": "HO-139",
+    "ticket_id": "TK-139"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-139"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "Please refund the insulated jacket from HO-139, unused, tags on.",
+        "ticket": {
+          "id": "TK-139",
+          "customer": "cust-139",
+          "email": "lu.perez@example.com",
+          "order_id": "HO-139",
+          "channel": "email",
+          "text": "Please refund the insulated jacket from HO-139, unused, tags on.",
+          "status": "open",
+          "created_at": "2026-12-15T15:00:00-05:00"
+        },
+        "ticket_id": "TK-139"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-139"
+      },
+      "result": {
+        "order": {
+          "id": "HO-139",
+          "customer": "cust-139",
+          "email": "lu.perez@example.com",
+          "delivered_on": "2026-12-05",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "insulated-jacket",
+              "name": "Insulated jacket",
+              "qty": 1,
+              "paid": 26000,
+              "list_price": 26000,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 26000
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-139"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-139",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "teamchat_request_approval",
+      "args": {
+        "amount": 25200,
+        "channel": "refund-approvals",
+        "subject": "TK-139",
+        "reason": "Refund $252.00 for ticket TK-139, order HO-139 (R1, R5, holiday-45, R10).",
+        "idempotency_key": "TK-139:approval"
+      },
+      "result": {
+        "approval_id": "ap_5",
+        "ok": true,
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_note",
+      "args": {
+        "text": "Refund of $252.00 waits for approval ap_5 in #refund-approvals (R1, R5, holiday-45, R10).",
+        "ticket_id": "TK-139",
+        "idempotency_key": "TK-139:note:refund"
+      },
+      "result": {
+        "note_no": 1,
+        "ok": true
+      }
+    }
+  ],
+  "at": "2026-12-15T21:42:06+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "refund",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-139",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 25200,
+    "needs_approval": true,
+    "rules": [
+      "R1",
+      "R5",
+      "holiday-45",
+      "R10"
+    ],
+    "reason": "Day 10, within 45 days.",
+    "label_free": false,
+    "policy_version": "2"
+  },
+  "answer": {
+    "request_id": "TK-139",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "Refund $252.00 needs approval (R1, R5, holiday-45, R10); requested ap_5."
+  }
+}

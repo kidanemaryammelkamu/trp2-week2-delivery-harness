@@ -1,0 +1,177 @@
+{
+  "request_id": "TK-115",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-12-14T19:00:00Z",
+  "payload": {
+    "order_id": "HO-115",
+    "ticket_id": "TK-115"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-115"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "The sole of my approach shoes (HO-115) split along the side after normal hiking.",
+        "ticket": {
+          "id": "TK-115",
+          "customer": "cust-115",
+          "email": "noor.quinn@example.com",
+          "order_id": "HO-115",
+          "channel": "email",
+          "text": "The sole of my approach shoes (HO-115) split along the side after normal hiking.",
+          "status": "open",
+          "created_at": "2026-12-14T14:00:00-05:00"
+        },
+        "ticket_id": "TK-115"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-115"
+      },
+      "result": {
+        "order": {
+          "id": "HO-115",
+          "customer": "cust-115",
+          "email": "noor.quinn@example.com",
+          "delivered_on": "2026-07-20",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "approach-shoes",
+              "name": "Approach shoes",
+              "qty": 1,
+              "paid": 14000,
+              "list_price": 14000,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 14000
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-115"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-115",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "payments_replacement",
+      "args": {
+        "line_id": "L1",
+        "order_id": "HO-115",
+        "idempotency_key": "TK-115:replacement:L1"
+      },
+      "error": "error: {'error': 'out_of_stock', 'sku': 'approach-shoes'}"
+    },
+    {
+      "tool": "payments_label",
+      "args": {
+        "free": true,
+        "line_id": "L1",
+        "order_id": "HO-115",
+        "idempotency_key": "TK-115:label"
+      },
+      "result": {
+        "free": true,
+        "label_id": "lb_22",
+        "ok": true
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "amount": 14000,
+        "reason": "Ticket TK-115: rules R3, R5",
+        "line_id": "L1",
+        "order_id": "HO-115",
+        "idempotency_key": "TK-115:refund:L1"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_23",
+        "remaining": 0,
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We've issued a refund of $140.00. (Policy R3, R5)",
+        "ticket_id": "TK-115",
+        "idempotency_key": "TK-115:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "TK-115",
+        "idempotency_key": "TK-115:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:28:12+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "defective",
+    "wants": "unclear",
+    "unused": false,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-115",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 14000,
+    "needs_approval": false,
+    "rules": [
+      "R3",
+      "R5"
+    ],
+    "reason": "Day 147: our error, full refund incl. shipping.",
+    "label_free": true,
+    "policy_version": "1"
+  },
+  "answer": {
+    "request_id": "TK-115",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Refund $140.00 issued (R3, R5)."
+  }
+}

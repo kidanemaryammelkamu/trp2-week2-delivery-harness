@@ -1,0 +1,18 @@
+{
+  "request_id": "again-TK-102",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-16T01:04:00Z",
+  "payload": {
+    "order_id": "HO-102",
+    "ticket_id": "TK-102"
+  },
+  "steps": [],
+  "at": "2026-12-15T21:44:55+00:00",
+  "answer": {
+    "request_id": "again-TK-102",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Refund $412.00 needs approval (R1, R5, R10); requested ap_1."
+  }
+}

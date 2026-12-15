@@ -1,0 +1,18 @@
+{
+  "request_id": "again-TK-109",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-16T01:12:00Z",
+  "payload": {
+    "order_id": "HO-109",
+    "ticket_id": "TK-109"
+  },
+  "steps": [],
+  "at": "2026-12-15T21:45:02+00:00",
+  "answer": {
+    "request_id": "again-TK-109",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Refund $43.43 issued (R1, R12, R5)."
+  }
+}

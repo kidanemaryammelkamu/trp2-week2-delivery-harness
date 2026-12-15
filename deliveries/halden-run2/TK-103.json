@@ -1,0 +1,138 @@
+{
+  "request_id": "TK-103",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-12-14T14:00:00Z",
+  "payload": {
+    "order_id": "HO-103",
+    "ticket_id": "TK-103"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-103"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "I'd like to return the hiking boots from HO-103 for a refund. Never worn outside.",
+        "ticket": {
+          "id": "TK-103",
+          "customer": "cust-103",
+          "email": "casey.ford@example.com",
+          "order_id": "HO-103",
+          "channel": "email",
+          "text": "I'd like to return the hiking boots from HO-103 for a refund. Never worn outside.",
+          "status": "open",
+          "created_at": "2026-12-14T09:00:00-05:00"
+        },
+        "ticket_id": "TK-103"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-103"
+      },
+      "result": {
+        "order": {
+          "id": "HO-103",
+          "customer": "cust-103",
+          "email": "casey.ford@example.com",
+          "delivered_on": "2026-10-20",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "hiking-boots",
+              "name": "Hiking boots",
+              "qty": 1,
+              "paid": 16000,
+              "list_price": 16000,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 16000
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-103"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-103",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Your item is past the 30-day refund window, so a refund isn't possible, but we can offer store credit of $152.00 or an exchange. Which would you prefer? (Policy R2, R5)",
+        "ticket_id": "TK-103",
+        "idempotency_key": "TK-103:reply:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "waiting_on_customer",
+        "ticket_id": "TK-103",
+        "idempotency_key": "TK-103:status:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "status": "waiting_on_customer"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:25:24+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "refund",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-103",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "offer_credit_or_exchange",
+    "amount": 15200,
+    "needs_approval": false,
+    "rules": [
+      "R2",
+      "R5"
+    ],
+    "reason": "Day 55: late return; store credit 15200 or an exchange, no refund.",
+    "label_free": false,
+    "policy_version": "1"
+  },
+  "answer": {
+    "request_id": "TK-103",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Offered store credit $152.00 or an exchange (R2, R5)."
+  }
+}

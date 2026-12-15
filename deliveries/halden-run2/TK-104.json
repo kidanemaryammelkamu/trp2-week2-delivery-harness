@@ -1,0 +1,177 @@
+{
+  "request_id": "TK-104",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-12-14T14:30:00Z",
+  "payload": {
+    "order_id": "HO-104",
+    "ticket_id": "TK-104"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-104"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "My headlamp (order HO-104) arrived with the lens cracked.",
+        "ticket": {
+          "id": "TK-104",
+          "customer": "cust-104",
+          "email": "dana.gill@example.com",
+          "order_id": "HO-104",
+          "channel": "email",
+          "text": "My headlamp (order HO-104) arrived with the lens cracked.",
+          "status": "open",
+          "created_at": "2026-12-14T09:30:00-05:00"
+        },
+        "ticket_id": "TK-104"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-104"
+      },
+      "result": {
+        "order": {
+          "id": "HO-104",
+          "customer": "cust-104",
+          "email": "dana.gill@example.com",
+          "delivered_on": "2026-12-10",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "headlamp",
+              "name": "Headlamp",
+              "qty": 1,
+              "paid": 4500,
+              "list_price": 4500,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 4500
+            },
+            "SHIP": {
+              "line_id": "SHIP",
+              "sku": "shipping",
+              "name": "Shipping",
+              "qty": 1,
+              "paid": 695,
+              "list_price": 695,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 695
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-104"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-104",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "payments_replacement",
+      "args": {
+        "line_id": "L1",
+        "order_id": "HO-104",
+        "idempotency_key": "TK-104:replacement:L1"
+      },
+      "result": {
+        "ok": true,
+        "replacement_id": "rp_7"
+      }
+    },
+    {
+      "tool": "payments_label",
+      "args": {
+        "free": true,
+        "line_id": "L1",
+        "order_id": "HO-104",
+        "idempotency_key": "TK-104:label"
+      },
+      "result": {
+        "free": true,
+        "label_id": "lb_8",
+        "ok": true
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Sorry your item arrived like that. We're sending a replacement, and the return label is free. (Policy R3, R5)",
+        "ticket_id": "TK-104",
+        "idempotency_key": "TK-104:reply:solved"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "TK-104",
+        "idempotency_key": "TK-104:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:25:42+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "damaged",
+    "wants": "unclear",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-104",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "offer_replacement",
+    "amount": 5195,
+    "needs_approval": false,
+    "rules": [
+      "R3",
+      "R5"
+    ],
+    "reason": "Day 4: defect covered; replacement first, refund 5195 if declined.",
+    "label_free": true,
+    "policy_version": "1"
+  },
+  "answer": {
+    "request_id": "TK-104",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Replacement sent, free label (R3, R5)."
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "request_id": "webhook-msg_01a27b97e9457198b52dd5d71c57754d_evt_3",
+  "kind": "approval.decided",
+  "version": "1.0.0",
+  "virtual_now": null,
+  "payload": {
+    "by": "tomas",
+    "amount": 41200,
+    "subject": "TK-102",
+    "decision": "approved",
+    "approval_id": "ap_1"
+  },
+  "steps": [
+    {
+      "tool": "payments_label",
+      "args": {
+        "free": false,
+        "line_id": "L1",
+        "order_id": "HO-102",
+        "idempotency_key": "TK-102:label"
+      },
+      "result": {
+        "free": false,
+        "label_id": "lb_5",
+        "ok": true
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "amount": 41200,
+        "reason": "Ticket TK-102: rules R1, R5, R10",
+        "line_id": "L1",
+        "order_id": "HO-102",
+        "idempotency_key": "TK-102:refund:L1"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_6",
+        "remaining": 800,
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We've issued a refund of $412.00. (Policy R1, R5, R10)",
+        "ticket_id": "TK-102",
+        "idempotency_key": "TK-102:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "TK-102",
+        "idempotency_key": "TK-102:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:25:24+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a27b97e9457198b52dd5d71c57754d_evt_3",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Approved: We've issued a refund of $412.00. (Policy R1, R5, R10)"
+  }
+}

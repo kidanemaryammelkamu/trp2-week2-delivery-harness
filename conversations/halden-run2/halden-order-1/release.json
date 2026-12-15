@@ -1,0 +1,16 @@
+{
+  "release": {
+    "product_id": "halden-order-1",
+    "version": "1.0.0",
+    "commit_sha": "d5f102e49b393279c5296a8cc20e54ed25c39db6",
+    "notes": "Served over relay by kidan-delivery-harness."
+  },
+  "answer": {
+    "order_id": "halden-order-1",
+    "product_id": "halden-order-1",
+    "version": "1.0.0",
+    "seq": 59,
+    "repeat": false
+  },
+  "at": "2026-12-15T21:24:50+00:00"
+}

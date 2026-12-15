@@ -1,0 +1,138 @@
+{
+  "request_id": "TK-134",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-12-14T17:15:00Z",
+  "payload": {
+    "order_id": "HO-134",
+    "ticket_id": "TK-134"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "TK-134"
+      },
+      "result": {
+        "merged_into": "",
+        "notes": 0,
+        "replies": 0,
+        "text": "I'd like a refund for the hoodie from HO-134 please, unused.",
+        "ticket": {
+          "id": "TK-134",
+          "customer": "cust-134",
+          "email": "gus.keller@example.com",
+          "order_id": "HO-134",
+          "channel": "email",
+          "text": "I'd like a refund for the hoodie from HO-134 please, unused.",
+          "status": "open",
+          "created_at": "2026-12-14T12:15:00-05:00"
+        },
+        "ticket_id": "TK-134"
+      }
+    },
+    {
+      "tool": "payments_get_order",
+      "args": {
+        "order_id": "HO-134"
+      },
+      "result": {
+        "order": {
+          "id": "HO-134",
+          "customer": "cust-134",
+          "email": "gus.keller@example.com",
+          "delivered_on": "2026-11-04",
+          "gift": false,
+          "dispute_open": false,
+          "lines": {
+            "L1": {
+              "line_id": "L1",
+              "sku": "hoodie",
+              "name": "Hoodie",
+              "qty": 1,
+              "paid": 6500,
+              "list_price": 6500,
+              "final_sale": false,
+              "parts": [],
+              "refunded": 0,
+              "credited": 0,
+              "remaining": 6500
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_customer_returns",
+      "args": {
+        "days": 90,
+        "customer": "cust-134"
+      },
+      "result": {
+        "count": 0,
+        "customer": "cust-134",
+        "days": 90,
+        "returns": []
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Your item is past the 30-day refund window, so a refund isn't possible, but we can offer store credit of $57.00 or an exchange. Which would you prefer? (Policy R2, R5)",
+        "ticket_id": "TK-134",
+        "idempotency_key": "TK-134:reply:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "waiting_on_customer",
+        "ticket_id": "TK-134",
+        "idempotency_key": "TK-134:status:waiting_on_customer"
+      },
+      "result": {
+        "ok": true,
+        "status": "waiting_on_customer"
+      }
+    }
+  ],
+  "at": "2026-12-15T21:27:19+00:00",
+  "read": {
+    "line_ids": [
+      "L1"
+    ],
+    "reason": "changed_mind",
+    "wants": "refund",
+    "unused": true,
+    "missing_parts": false,
+    "injury_or_safety": false,
+    "legal_threat": false,
+    "declined_replacement": false,
+    "email": null,
+    "kit_part": null,
+    "order_reference": "HO-134",
+    "_source": "model"
+  },
+  "decision": {
+    "action": "offer_credit_or_exchange",
+    "amount": 5700,
+    "needs_approval": false,
+    "rules": [
+      "R2",
+      "R5"
+    ],
+    "reason": "Day 40: late return; store credit 5700 or an exchange, no refund.",
+    "label_free": false,
+    "policy_version": "1"
+  },
+  "answer": {
+    "request_id": "TK-134",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Offered store credit $57.00 or an exchange (R2, R5)."
+  }
+}
