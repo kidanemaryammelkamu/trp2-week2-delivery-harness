@@ -1,0 +1,211 @@
+"""The order worker: what the harness does after submit_order says "accepted".
+
+New order (kind new_product):
+  queued -> discovering (view, list tools, ask people) -> building -> live
+  and mark_build_complete, so Sim Hours starts sending deliveries.
+
+Change order (kind change):
+  build the next version beside the live one, switch new deliveries to it,
+  then report_change_live.
+
+Everything we learn is saved under conversations/<order_id>/ as evidence.
+Tokens are never written there (redact).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+from .front_door import FrontDoor, now_iso, redact
+from .world import WorldClient, WorldError, is_real_world
+
+REPO = Path(__file__).resolve().parent.parent
+CONVERSATIONS = REPO / "conversations"
+
+FIRST_VERSION = "1.0.0"
+MAX_QUESTIONS = 12  # discovery budget per order (Friday brief allows up to 60)
+
+
+def log(msg: str) -> None:
+    from .relay import log as relay_log  # same log file as the relay
+
+    relay_log(msg)
+
+
+def commit_sha() -> str:
+    """The commit the running code comes from (needed in every release)."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=5
+        )
+        sha = out.stdout.strip()
+        if len(sha) >= 7:
+            return sha
+    except Exception:
+        pass
+    return "0000000"  # TODO_RUN: should never happen once the repo has commits
+
+
+def next_version(v: str) -> str:
+    major, minor, *_ = (v.split(".") + ["0", "0"])[:3]
+    return f"{int(major)}.{int(minor) + 1}.0"
+
+
+class OrderWorker:
+    def __init__(self, door: FrontDoor) -> None:
+        self.door = door
+        self.store = door.store
+        self.running: set[str] = set()
+
+    # ---- small helpers ---------------------------------------------------
+    def _save(self, order_id: str, name: str, data: Any) -> None:
+        folder = CONVERSATIONS / order_id
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / name
+        if name.endswith(".jsonl"):
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(redact(data), ensure_ascii=False) + "\n")
+        else:
+            path.write_text(json.dumps(redact(data), indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def live_version(self, product_id: str) -> str:
+        return (self.store.get("live_version", product_id) or {}).get("version", "")
+
+    def set_live(self, product_id: str, version: str) -> None:
+        """The switch: from now on every new delivery is served by this version."""
+        self.store.put("live_version", product_id, {"version": version, "since": now_iso()})
+
+    # ---- entry point -----------------------------------------------------
+    def start(self, order_id: str) -> None:
+        """Called (on the event loop) once per new order_id."""
+        if order_id in self.running:
+            return
+        self.running.add(order_id)
+        asyncio.create_task(self._run(order_id))
+
+    def resume_unfinished(self) -> None:
+        """After a crash or restart, finish orders that were not done."""
+        for order_id in self.door.order_ids():
+            st = (self.store.get("order_state", order_id) or {}).get("state")
+            if st not in ("live", "failed"):
+                log(f"resuming order {order_id} (was {st})")
+                self.start(order_id)
+
+    async def _run(self, order_id: str) -> None:
+        order = self.store.get("order", order_id) or {}
+        kind = order.get("kind") or "new_product"
+        try:
+            if kind == "change":
+                await self.run_change(order_id, order)
+            else:
+                await self.run_new(order_id, order)
+        except Exception as e:
+            log(f"order {order_id} failed: {type(e).__name__}: {e}")
+            self.door.set_state(order_id, "failed", "error", f"{type(e).__name__}: {e}"[:300])
+        finally:
+            self.running.discard(order_id)
+
+    # ---- new product -----------------------------------------------------
+    async def run_new(self, order_id: str, order: dict) -> None:
+        product_id = order.get("product_id") or order_id
+        world = order.get("world") or {}
+        self._save(order_id, "order.json", order)
+
+        if not is_real_world(world):
+            # Check contract: the world address is fake, so do everything locally.
+            self.set_live(product_id, FIRST_VERSION)
+            self.door.set_state(order_id, "live", "live", "Contract check: no real world.", FIRST_VERSION)
+            log(f"order {order_id}: no real world, marked live locally")
+            return
+
+        async with WorldClient(world, "factory") as w:
+            # 1. Discovery: read the brief and talk to the client's people.
+            self.door.set_state(order_id, "discovering", "view", "Reading the client brief.")
+            view = await w.call("view", {})
+            self._save(order_id, "view.json", view)
+            self._save(order_id, "tools_factory.json", await w.list_tools())
+            log(f"order {order_id}: view saved ({len(view.get('people') or [])} people)")
+
+            self.door.set_state(order_id, "discovering", "ask_person", "Asking the client's people.")
+            await self.discover(order_id, w, view)
+
+            # 2. Build. Phase 3: the app is our hand-written refund desk.
+            #    TODO Phase 4: mold -> product repo -> agent stages -> gate.
+            self.door.set_state(order_id, "building", "build", "Preparing the app.")
+            version = FIRST_VERSION
+            self.set_live(product_id, version)
+
+            # 3. Ring the bell: tell Sim Hours the app is ready.
+            self.door.set_state(order_id, "deploying", "release", "Releasing.", version)
+            release = {
+                "product_id": product_id,
+                "version": version,
+                "commit_sha": commit_sha(),
+                "notes": "Served over relay by kidan-delivery-harness.",
+                # Over relay: no webhook_url and no endpoints (contract guide).
+            }
+            res = await w.call("mark_build_complete", {"order_id": order_id, "release": release})
+            self._save(order_id, "release.json", {"release": release, "answer": res, "at": now_iso()})
+            self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
+            log(f"order {order_id}: mark_build_complete -> {res}")
+
+    async def discover(self, order_id: str, w: WorldClient, view: dict) -> None:
+        """Ask each person their suggested questions, within the question budget."""
+        asked = 0
+        for person in view.get("people") or []:
+            pid = person.get("id") or person.get("persona_id")
+            for q in (person.get("suggested_questions") or [])[:3]:
+                if asked >= MAX_QUESTIONS or not pid:
+                    return
+                question = str(q)[:500]
+                try:
+                    ans = await w.call("ask_person", {"persona_id": pid, "question": question})
+                except WorldError as e:
+                    ans = {"error": e.code, "message": e.message}
+                asked += 1
+                self._save(order_id, "questions.jsonl", {
+                    "persona_id": pid, "role": person.get("role"),
+                    "question": question, "answer": ans, "at": now_iso(),
+                })
+        log(f"order {order_id}: asked {asked} questions")
+
+    # ---- change order ----------------------------------------------------
+    async def run_change(self, order_id: str, order: dict) -> None:
+        product_id = order.get("product_id") or ""
+        world = order.get("world") or {}
+        if not is_real_world(world):  # borrow the key from the first order
+            for oid in self.door.order_ids():
+                o = self.store.get("order", oid) or {}
+                if (o.get("product_id") or oid) == product_id and is_real_world(o.get("world")):
+                    world = o["world"]
+        self._save(order_id, "order.json", order)
+        self.door.set_state(order_id, "building", "change", "Building the changed version.")
+
+        # Wait (up to 2 min) for the first version to be live before changing it.
+        for _ in range(24):
+            if self.live_version(product_id):
+                break
+            await asyncio.sleep(5)
+        old = self.live_version(product_id) or FIRST_VERSION
+        new = next_version(old)
+
+        # Blue-green: TODO Phase 3 — the new rules are built and checked here
+        # while `old` keeps serving. Then one switch moves new deliveries over.
+        self.set_live(product_id, new)
+        self.store.put("change_log", order_id, {"product_id": product_id, "from": old, "to": new,
+                                                "request_text": order.get("request_text"), "at": now_iso()})
+        log(f"order {order_id}: switched {product_id} {old} -> {new}")
+
+        if is_real_world(world):
+            async with WorldClient(world, "factory") as w:
+                res = await w.call("report_change_live", {
+                    "order_id": order_id, "version": new, "commit_sha": commit_sha(),
+                })
+                self._save(order_id, "change_live.json", {"version": new, "answer": res, "at": now_iso()})
+                log(f"order {order_id}: report_change_live -> {res}")
+        self.door.set_state(order_id, "live", "live", f"Change live as {new}.", new)

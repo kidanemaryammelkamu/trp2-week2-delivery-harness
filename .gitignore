@@ -18,3 +18,5 @@ dist/
 notes/Week1_Presentation_Script.txt
 state/
 CLAUDE.md
+# contract-check orders are fake, not client evidence
+conversations/check-*

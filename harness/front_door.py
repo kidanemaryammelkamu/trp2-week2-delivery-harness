@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Any
+from typing import Any, Callable
 
 from .store import Store
 
@@ -42,6 +42,8 @@ def now_iso() -> str:
 class FrontDoor:
     def __init__(self, store: Store) -> None:
         self.store = store
+        # Set by the relay: called once per new order to start the work in the background.
+        self.on_new_order: Callable[[str], None] | None = None
 
     # ---- describe -------------------------------------------------------
     def describe(self, args: dict) -> dict:
@@ -76,6 +78,8 @@ class FrontDoor:
                 order_id,
                 {"state": "queued", "stage": "received", "note": "Order received."},
             )
+            if self.on_new_order:
+                self.on_new_order(order_id)  # answer now; the work runs in the background
         return stored
 
     def order_ids(self) -> list[str]:

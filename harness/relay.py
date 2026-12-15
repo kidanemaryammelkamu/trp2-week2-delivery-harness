@@ -25,6 +25,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from .front_door import FrontDoor, ToolError, redact
+from .mcp_util import tool_json
 from .store import STATE_DIR, Store
 
 POLLERS = 3  # Sim Hours allows at most 4 concurrent polls
@@ -41,39 +42,32 @@ def log(msg: str) -> None:
         f.write(line + "\n")
 
 
-def tool_json(result: Any) -> dict:
-    """Read the JSON object out of an MCP tool result."""
-    sc = getattr(result, "structured_content", None)
-    if isinstance(sc, dict):
-        return sc
-    for block in getattr(result, "content", []) or []:
-        text = getattr(block, "text", None)
-        if text:
-            try:
-                return json.loads(text)
-            except json.JSONDecodeError:
-                return {"text": text}
-    return {}
-
-
 class RelayWorker:
-    def __init__(self, door: FrontDoor) -> None:
-        load_dotenv()
+    def __init__(self, door: FrontDoor, orders: "OrderWorker | None" = None) -> None:
+        load_dotenv(Path(__file__).resolve().parent.parent / ".env")
         self.url = os.environ["SIMHOURS_RELAY_URL"]
         self.key = os.environ["SIMHOURS_RELAY_KEY"]  # never logged
         self.door = door
+        self.orders = orders
         self.session: ClientSession | None = None
         self.stop = asyncio.Event()
 
     # ---- connection, kept open and reused --------------------------------
     async def run_forever(self) -> None:
+        if self.orders is not None:
+            loop = asyncio.get_running_loop()
+            # submit_order runs in a worker thread; hand the new order to the event loop.
+            self.door.on_new_order = lambda oid: loop.call_soon_threadsafe(self.orders.start, oid)
+            self.orders.resume_unfinished()
         backoff = 1
         while not self.stop.is_set():
             try:
                 await self._run_once()
                 backoff = 1
             except Exception as exc:  # network drop, server restart, ...
-                log(f"relay connection lost: {type(exc).__name__}: {exc}; retry in {backoff}s")
+                inner = getattr(exc, "exceptions", None)
+                why = "; ".join(f"{type(e).__name__}: {e}" for e in inner) if inner else f"{type(exc).__name__}: {exc}"
+                log(f"relay connection lost: {why[:300]}; retry in {backoff}s")
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 30)
 
@@ -138,8 +132,10 @@ class RelayWorker:
 
 
 def main() -> None:
+    from .orders import OrderWorker
+
     door = FrontDoor(Store())
-    worker = RelayWorker(door)
+    worker = RelayWorker(door, OrderWorker(door))
     log(f"harness starting (state in {Path(STATE_DIR).name}/)")
     try:
         asyncio.run(worker.run_forever())
