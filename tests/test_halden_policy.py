@@ -87,8 +87,16 @@ def test_R10_exactly_250_needs_no_approval():
 
 
 def test_R6_cap_already_refunded():
+    # $100 paid, $95 already back: $5 left, less the $8 label -> nothing to refund
     d = decide(facts(TODAY - dt.timedelta(days=3), [item(10000, already_refunded=9500)]))
-    assert d.amount == 500
+    assert d.action == "decline" and "R6" in d.rules
+
+
+def test_R6_cap_then_label_fee_TK119():
+    # Run 2, TK-119: $150 sleeping bag, $50 already refunded, day 7, unused.
+    # Cap first ($100 left), then the $8 label: $92 (run 2 paid $100, graded wrong).
+    d = decide(facts(TODAY - dt.timedelta(days=7), [item(15000, already_refunded=5000)]))
+    assert (d.action, d.amount) == ("refund", 9200)
 
 
 def test_R7_missing_parts_15_percent():

@@ -11,6 +11,7 @@ Tokens are never logged.
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx2 as httpx
@@ -25,6 +26,10 @@ SLOW_CALL_TIMEOUT = 45  # people answer slowly (ask_person)
 SLOW_WORLD_TOOLS = {"ask_person", "view", "mark_build_complete", "report_change_live"}
 
 RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate")
+# Keep retrying a busy service for this long. A delivery has 60 s (contract guide,
+# deliver row), and one ticket makes several calls, so one call gets at most 25 s.
+RETRY_BUDGET_S = 25.0
+MAX_WAIT_S = 4.0
 
 
 class WorldError(Exception):
@@ -110,28 +115,36 @@ class WorldClient:
             for t in res.tools
         ]
 
-    async def call(self, tool: str, args: dict, tries: int = 4) -> dict:
-        """Call one world tool. Retries brownouts with growing waits (1, 2, 4 s)."""
+    async def call(self, tool: str, args: dict, tries: int = 12,
+                   budget_s: float = RETRY_BUDGET_S) -> dict:
+        """Call one world tool. Retries brownouts (503 etc.) with waits 1, 2, 4, 4 ... s
+        until `budget_s` seconds have passed. Run 2 lost TK-122 because the help desk
+        stayed down longer than our old 1+2+4 s of retries."""
         assert self.session is not None
+        start = time.monotonic()
         wait = 1.0
         for attempt in range(1, tries + 1):
             limit = SLOW_CALL_TIMEOUT if tool in SLOW_WORLD_TOOLS else CALL_TIMEOUT
+            time_left = budget_s - (time.monotonic() - start)
+            last = attempt >= tries or time_left <= 0
             try:
                 # A hung call must not eat the 60 s delivery deadline: give up after
                 # `limit` seconds and retry on a fresh connection
                 # (safe: every write carries an idempotency_key).
                 result = await self.session.call_tool(tool, args, read_timeout_seconds=limit)
             except Exception as e:
-                if attempt < tries:
+                if not last:
                     await self._reconnect()
                     continue
                 raise WorldError(tool, "timeout", f"{type(e).__name__}: no answer in {limit} s")
             ok, data, code, text = unwrap(tool_json(result), bool(getattr(result, "is_error", False)))
             if ok:
                 return data
-            if attempt < tries and any(w in text.lower() for w in RETRYABLE):
+            retryable = any(w in f"{code} {text}".lower() for w in RETRYABLE)
+            time_left = budget_s - (time.monotonic() - start)
+            if retryable and attempt < tries and time_left > wait:
                 await asyncio.sleep(wait)
-                wait *= 2
+                wait = min(wait * 2, MAX_WAIT_S)
                 continue
             raise WorldError(tool, code, text[:500])
         raise WorldError(tool, "retries_exhausted", "")

@@ -30,6 +30,13 @@ REPO = Path(__file__).resolve().parents[2]
 DELIVERIES = REPO / "deliveries"
 EASTERN = ZoneInfo("America/New_York")  # the shop's clock
 APPROVAL_CHANNEL = "refund-approvals"
+# Ivy (support lead) in discovery, and the brief: "Replies are plain and short, name
+# the clause, and sign 'Halden Trail Support'". Run 2 replies were not signed.
+SIGN_OFF = "Halden Trail Support"
+
+
+def signed(text: str) -> str:
+    return f"{text}\n\n{SIGN_OFF}"
 
 
 # ---- reading the services' answers (field names checked loosely) ----------
@@ -356,7 +363,7 @@ class Desk:
         money = f"${d.amount / 100:.2f}"
 
         async def reply(text: str, status: str) -> None:
-            await self.call(w, record, "helpdesk_reply", {"text": text, "ticket_id": ticket_id,
+            await self.call(w, record, "helpdesk_reply", {"text": signed(text), "ticket_id": ticket_id,
                                                          "idempotency_key": f"{key}:reply:{status}"})
             await self.set_status(w, record, ticket_id, key, status)
 
@@ -416,7 +423,7 @@ class Desk:
     async def run_plan(self, w, record, plan: dict) -> None:
         for s in plan["steps"]:
             await self.call(w, record, s["tool"], s["args"])  # each carries its idempotency_key
-        await self.call(w, record, "helpdesk_reply", {"text": plan["reply"], "ticket_id": plan["ticket_id"],
+        await self.call(w, record, "helpdesk_reply", {"text": signed(plan["reply"]), "ticket_id": plan["ticket_id"],
                                                      "idempotency_key": f"{plan['key']}:reply:done"})
         await self.set_status(w, record, plan["ticket_id"], plan["key"], "solved")
 
@@ -443,5 +450,12 @@ class Desk:
         await self.call(w, record, "helpdesk_note", {"text": f"Approval {approval_id} was {decision}; handed to a person.",
                                                     "ticket_id": plan["ticket_id"],
                                                     "idempotency_key": f"{plan['key']}:note:rejected"})
+        # Run 2, TK-125: we only noted the rejection and the customer heard nothing.
+        # Tell them a person will follow up (no promise of money). Expected handling
+        # is not confirmed by the client; this is our best reading.
+        await self.call(w, record, "helpdesk_reply", {
+            "text": signed("Thanks for your patience. Our team needs to review this return personally, "
+                           "so a team member will follow up with you. (Policy R10)"),
+            "ticket_id": plan["ticket_id"], "idempotency_key": f"{plan['key']}:reply:rejected"})
         await self.set_status(w, record, plan["ticket_id"], plan["key"], "with_person")
         return self.answer(request_id, "handled", version, f"Approval {approval_id} {decision}: no money moved; with a person.")

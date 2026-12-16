@@ -176,11 +176,19 @@ def decide(f: Facts, p: Policy = POLICY_V1) -> Decision:
         return done(action="decline", rules=["R1", "R2"], reason="Used items can only be returned if defective.")
 
     window = p.window_for(f.delivered)
-    base = value - p.label_fee   # R5: customer's choice -> $8 label once per return
+    # R6 first caps what the items are worth (paid, less already refunded), THEN R5
+    # takes the $8 label once per return. Run 2, TK-119: $150 bag, $50 already
+    # refunded. Fee-then-cap gave min(142, 100) = $100 and the fee vanished; the
+    # grader marked it wrong. Cap-then-fee gives 100 - 8 = $92. Orders with no
+    # earlier refund are unchanged (value <= cap there).
+    base = max(min(value, Fraction(cap)) - p.label_fee, Fraction(0))
     rules.append("R5")
+    if base <= 0:
+        return done(action="decline", rules=["R6", "R5"],
+                    reason="Nothing left to refund after earlier refunds and the $8 label fee.")
 
     if day <= window:
-        amount = min(round_cents(base), cap)   # R6
+        amount = round_cents(base)   # R6 already applied above
         rules.insert(0, "R1")
         if p.holiday_window_days and window == p.holiday_window_days:
             rules.append("holiday-45")
@@ -190,7 +198,7 @@ def decide(f: Facts, p: Policy = POLICY_V1) -> Decision:
         # R6 caps the credit itself; the holiday bonus is added on top, after the
         # label fee. The brief's own example (E3 after the change: $160 boots ->
         # $167.20) is above the price paid, so the cap cannot include the bonus.
-        capped = min(base, Fraction(cap))
+        capped = base  # R6 cap and R5 fee already applied above
         amount = round_cents(capped + capped * p.late_credit_bonus)
         rules.insert(0, "R2")
         if p.late_credit_bonus:

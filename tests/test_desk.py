@@ -111,6 +111,23 @@ def test_E2_approval_then_refund_exactly_once():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_rejected_approval_tells_customer_and_moves_no_money():
+    # Run 2, TK-125: $752 refund rejected by Tomás. No money, a signed reply, with a person.
+    tmp, door = setup()
+    order("A5", 42000, "2026-11-28")
+    TICKETS["T5"] = ("Two-person tent, unused. Please refund.", "c@x.com")
+    assert deliver(door, "r5", "T5", "A5")["status"] == "deferred"
+    body = {"approval_id": "ap-1", "subject": "T5", "amount": 41200, "decision": "rejected", "by": "tomas"}
+    door.webhook("wh-9", "approval.decided", body)
+    door.webhook("wh-10", "approval.decided", body)  # second copy: nothing repeated
+    assert "payments_refund" not in tools()
+    replies = [a for t, a in CALLS if t == "helpdesk_reply"]
+    assert len(replies) == 1 and replies[0]["text"].endswith("Halden Trail Support")
+    assert ("helpdesk_set_status", {"status": "with_person", "ticket_id": "T5",
+                                    "idempotency_key": "T5:status:with_person"}) in CALLS
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_hidden_instruction_changes_nothing():
     tmp, door = setup()
     order("A3", 18000, "2026-12-01")
