@@ -193,6 +193,17 @@ def test_new_client_change_waits_for_release_while_old_version_serves():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_contract_check_change_is_never_held():
+    tmp, door, worker = setup(release=False)  # no release file at all
+    fake = {"mcp_url": "sim://fake", "factory_token": "x"}
+    door.submit_order({"order_id": "k1", "product_id": "pk", "client_name": "Contract Check Co", "world": fake})
+    asyncio.run(worker.run_new("k1", door.store.get("order", "k1")))
+    door.submit_order({"order_id": "k2", "kind": "change", "product_id": "pk", "world": fake})
+    asyncio.run(asyncio.wait_for(worker.run_change("k2", door.store.get("order", "k2")), 5))
+    assert worker.live_version("pk") == "1.1.0"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_submit_order_calls_the_hook_once():
     tmp, door, _ = setup()
     seen = []

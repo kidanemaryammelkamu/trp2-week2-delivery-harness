@@ -292,7 +292,7 @@ class OrderWorker:
         # change order's numbers in the client's rules file, then releases
         # (state/RELEASE_<change order_id>). The old version serves meanwhile.
         self._save(order_id, "change_request.json", {"request_text": order.get("request_text")})
-        if app_key(self.door.client_of(product_id) or "") != "halden":
+        if is_real_world(world) and app_key(self.door.client_of(product_id) or "") != "halden":
             await self.wait_for_release(order_id, world)
 
         # Blue-green (harness/deploy.py): `old` keeps serving while `new` is
