@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -115,6 +116,7 @@ class BaseDesk:
         return asyncio.run(self._handle(args, version))
 
     async def _handle(self, args: dict, version: str) -> dict:
+        started = time.monotonic()
         request_id = str(args["request_id"])
         kind = str(args.get("kind") or "")
         payload = args.get("payload") or {}
@@ -147,6 +149,7 @@ class BaseDesk:
             out = self.answer(request_id, "deferred", version,
                               f"A service did not answer ({e.code}); nothing was paid. Will need a retry.")
         record["answer"] = out
+        record["ms"] = int((time.monotonic() - started) * 1000)  # for RESULTS.md: time per delivery
         self.save(request_id, record)
         return out
 
