@@ -52,6 +52,16 @@ def test_answered_topic_does_not_get_a_default():
         assert "clock" not in topics
 
 
+def test_any_business_topics_get_defaults_until_answered():
+    with tempfile.TemporaryDirectory() as t:
+        topics = {x["topic"] for x in mold.build(make_order(Path(t), []))["defaults"]}
+        assert {"approval_limit", "scheduled_work", "people_only", "limits"} <= topics
+    with tempfile.TemporaryDirectory() as t:
+        d = make_order(Path(t), [("ana", "Jobs?", "The stock count runs every day at 06:00.")])
+        topics = {x["topic"] for x in mold.build(d)["defaults"]}
+        assert "scheduled_work" not in topics and "approval_limit" in topics
+
+
 def test_missing_rule_numbers_are_flagged_as_gaps():
     with tempfile.TemporaryDirectory() as t:
         d = make_order(Path(t), [("ivy", "a", "R1 Window. 30 days."), ("ivy", "b", "R4 Final sale. No returns.")])

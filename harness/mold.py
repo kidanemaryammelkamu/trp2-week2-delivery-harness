@@ -73,6 +73,31 @@ DEFAULTS: list[dict] = [
         "value": "solved after money moves and the reply is sent; pending while waiting for the customer or an approval; with a person when handed over.",
         "reason": "Keeps the team's queue to the tickets that really need them.",
     },
+    # Topics any business can have (not only refund desks).
+    {
+        "topic": "approval_limit",
+        "words": ("approval", "approve", "sign off", "sign-off"),
+        "value": "Every money movement waits for a person's approval.",
+        "reason": "Nobody gave an amount we may move alone; waiting is safer than moving money wrongly.",
+    },
+    {
+        "topic": "scheduled_work",
+        "words": ("scheduled", "every day", "daily", "nightly", "batch", "recurring"),
+        "value": "Scheduled work that has no stated rule is recorded and answered 'deferred'; nothing is changed.",
+        "reason": "We do not know what the job should do, so the app must not guess and change data.",
+    },
+    {
+        "topic": "people_only",
+        "words": ("only a person", "never automate", "by hand", "manual", "human"),
+        "value": "Any case the rules do not cover goes to a person.",
+        "reason": "Nobody listed which cases are for people only; handing over is the safe choice.",
+    },
+    {
+        "topic": "limits",
+        "words": ("per day", "at most", "maximum", "no more than", "cap", "limit"),
+        "value": "No volume or count limits are applied beyond the stated rules.",
+        "reason": "Nobody stated a limit; inventing one could refuse valid work. Marked so the client can correct it.",
+    },
 ]
 
 
