@@ -222,6 +222,34 @@ def test_contract_check_change_is_never_held():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_release_does_not_wait_for_a_slow_agent_build():
+    import time as _t
+    tmp, door, worker = setup(release=True)
+    done = []
+
+    class SlowPipeline:
+        @staticmethod
+        def run(order_dir, run_id):
+            _t.sleep(1.0)  # slow free models
+            done.append(run_id)
+            return {"steps": [{"step": "build", "ok": True}]}
+
+    orders.pipeline = SlowPipeline
+    door.submit_order({"order_id": "s1", "product_id": "ps", "client_name": "Juniper Bikes", "world": WORLD})
+
+    async def go():
+        started = _t.monotonic()
+        await worker.run_new("s1", door.store.get("order", "s1"))
+        released_after = _t.monotonic() - started
+        await asyncio.sleep(1.5)  # the build finishes later, in the background
+        return released_after
+
+    released_after = asyncio.run(go())
+    assert released_after < 0.9 and CALLS[-1][0] == "mark_build_complete"
+    assert done == ["s1"] and (tmp / "conversations" / "s1" / "pipeline.json").exists()
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_submit_order_calls_the_hook_once():
     tmp, door, _ = setup()
     seen = []

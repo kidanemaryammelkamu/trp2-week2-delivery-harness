@@ -54,7 +54,7 @@ cp .env.example .env             # then fill in the keys by name (never commit .
 uv run python -m harness         # start the front door (Relay loop)
 ```
 
-A new client's order holds before release until `state/RELEASE_<order_id>` exists (it releases by itself 15 minutes before the world expires). To stop every model call at once: create `state/STOP_MODEL`.
+A new client's order holds before release until `state/RELEASE_<order_id>` exists (it releases by itself 60 minutes before the world expires, leaving room for the shift). To stop every model call at once: create `state/STOP_MODEL`.
 
 Generated documents:
 

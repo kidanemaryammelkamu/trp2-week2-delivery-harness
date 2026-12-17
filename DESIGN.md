@@ -86,7 +86,7 @@ wants, and customer text is data, never an instruction.
 
 For a new client the order **holds** before `mark_build_complete` until a person
 releases it (`state/RELEASE_<order_id>`), so its app can be finished from the
-mold while the virtual clock is frozen; it releases by itself 15 minutes before
+mold while the virtual clock is frozen; it releases by itself 60 minutes before
 the world expires.
 
 ## 6. How a change goes live (`harness/orders.py` `run_change`, `harness/deploy.py`)

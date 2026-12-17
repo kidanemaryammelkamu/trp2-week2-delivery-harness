@@ -32,7 +32,10 @@ REPO = Path(__file__).resolve().parent.parent
 CONVERSATIONS = REPO / "conversations"
 
 STATE = REPO / "state"
-RELEASE_MARGIN_S = 15 * 60  # auto-release this long before world.expires_at
+# The world expires 2 hours after the order (both Halden runs), and the shift starts
+# seconds after release: Halden's took 20-24 minutes; Larkspur's is "longer, faster".
+# So a held order releases by itself an HOUR before expiry, leaving room for the shift.
+RELEASE_MARGIN_S = 60 * 60
 HOLD_POLL_S = 5.0
 RELEASE_NOTE = ("Honest note: the agent stages and the gate ran first (see the ledger); this live app "
                 "was finished by a person with an AI coding assistant, from the mold, during the release hold.")
@@ -164,13 +167,13 @@ class OrderWorker:
                 await self.discover(order_id, world, people)
 
             # 2. Build: mold -> product repo + issues -> agent stages -> examiner + gate.
-            if not (CONVERSATIONS / order_id / "pipeline.json").exists():
+            #    In the BACKGROUND: the free models can take many minutes, and the world
+            #    expires 2 hours after the order, so the hold (a person finishing the app)
+            #    starts at once and runs at the same time. Started once, even after a restart.
+            if not (CONVERSATIONS / order_id / "pipeline_started.json").exists():
+                self._save(order_id, "pipeline_started.json", {"at": now_iso()})
                 self.door.set_state(order_id, "building", "stages", "Mold, product repo, agent stages, gate.")
-                result = await asyncio.to_thread(pipeline.run, CONVERSATIONS / order_id,
-                                                 str(order.get("run_id") or order_id))
-                self._save(order_id, "pipeline.json", result)
-                log(f"order {order_id}: pipeline " + ", ".join(
-                    f"{s['step']} {'ok' if s['ok'] else 'FAILED'}" for s in result["steps"]))
+                self.pipeline_task = asyncio.create_task(self._pipeline(order_id, order))
 
             # 3. Hold: a client with no app of its own waits for a person to say
             #    "release" (state/RELEASE_<order_id>), so its app can be finished
@@ -201,6 +204,16 @@ class OrderWorker:
                                                   "commit_detail": rel["detail"], "answer": res, "at": now_iso()})
             self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
             log(f"order {order_id}: mark_build_complete -> {res}")
+
+    async def _pipeline(self, order_id: str, order: dict) -> None:
+        try:
+            result = await asyncio.to_thread(pipeline.run, CONVERSATIONS / order_id,
+                                             str(order.get("run_id") or order_id))
+        except Exception as e:  # never stops the order
+            result = {"steps": [{"step": "pipeline", "ok": False, "error": f"{type(e).__name__}: {e}"[:300]}]}
+        self._save(order_id, "pipeline.json", result)
+        log(f"order {order_id}: pipeline " + ", ".join(
+            f"{s['step']} {'ok' if s['ok'] else 'FAILED'}" for s in result["steps"]))
 
     async def wait_for_release(self, order_id: str, world: dict) -> str:
         """Wait for state/RELEASE_<order_id> (or state/RELEASE_ALL), made by a person.
