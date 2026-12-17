@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .discovery import questions_for
+from .discovery import follow_ups, questions_for
 from .front_door import FrontDoor, now_iso, redact
 from .world import WorldClient, WorldError, is_real_world
 
@@ -29,8 +29,9 @@ REPO = Path(__file__).resolve().parent.parent
 CONVERSATIONS = REPO / "conversations"
 
 FIRST_VERSION = "1.0.0"
-MAX_QUESTIONS = 40  # discovery budget per order (Friday brief allows up to 60)
-DISCOVERY_SECONDS = 240  # stop starting new questions after 4 minutes
+MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
+ROUND_ONE_SHARE = 40  # round 1 uses at most 40; the rest is kept for round 2 (the gaps)
+DISCOVERY_SECONDS = 420  # our own stop; the order phase has no fixed pace (virtual clock waits)
 
 
 def log(msg: str) -> None:
@@ -165,16 +166,15 @@ class OrderWorker:
         never runs out of time, and never asks more than MAX_QUESTIONS in total.
         """
         started = time.monotonic()
-        budget = {"left": MAX_QUESTIONS}
+        budget = {"left": min(ROUND_ONE_SHARE, MAX_QUESTIONS)}
+        records: list[dict] = []
+        roles = {str(p.get("id") or p.get("persona_id")): p.get("role") for p in people}
 
-        async def ask_one_person(person: dict) -> int:
-            pid = person.get("id") or person.get("persona_id")
-            if not pid:
-                return 0
+        async def ask_list(pid: str, questions: list[str], round_no: int) -> int:
             n = 0
             try:
                 async with WorldClient(world, "factory") as w:
-                    for question in questions_for(person):
+                    for question in questions:
                         if budget["left"] <= 0 or time.monotonic() - started > DISCOVERY_SECONDS:
                             break
                         budget["left"] -= 1
@@ -184,17 +184,32 @@ class OrderWorker:
                         except WorldError as e:
                             ans = {"error": e.code, "message": e.message}
                         n += 1
-                        self._save(order_id, "questions.jsonl", {
-                            "persona_id": pid, "role": person.get("role"),
-                            "question": question, "answer": ans, "at": now_iso(),
-                        })
+                        rec = {"persona_id": pid, "role": roles.get(pid), "question": question,
+                               "answer": ans, "round": round_no, "at": now_iso()}
+                        records.append(rec)
+                        self._save(order_id, "questions.jsonl", rec)
             except Exception as e:  # one person failing must not stop the order
                 log(f"order {order_id}: asking {pid} stopped: {type(e).__name__}: {e}")
             return n
 
-        counts = await asyncio.gather(*(ask_one_person(p) for p in people))
-        log(f"order {order_id}: asked {sum(counts)} questions in {int(time.monotonic() - started)} s")
-        return sum(counts)
+        # Round 1: each person's own suggested questions, then the bank for their role.
+        known = [p for p in people if p.get("id") or p.get("persona_id")]
+        first = await asyncio.gather(*(ask_list(str(p.get("id") or p.get("persona_id")), questions_for(p), 1)
+                                       for p in known))
+
+        # Round 2: the gaps. Missing rule numbers, and questions nobody answered,
+        # sent to the person whose "Ask me about ..." words fit them.
+        budget["left"] = MAX_QUESTIONS - sum(first)
+        plan = follow_ups(records, people, budget["left"])
+        by_person: dict[str, list[str]] = {}
+        for pid, q in plan:
+            by_person.setdefault(pid, []).append(q)
+        second = await asyncio.gather(*(ask_list(pid, qs, 2) for pid, qs in by_person.items()))
+
+        total = sum(first) + sum(second)
+        log(f"order {order_id}: asked {sum(first)} + {sum(second)} follow-up questions "
+            f"in {int(time.monotonic() - started)} s")
+        return total
 
     # ---- change order ----------------------------------------------------
     async def run_change(self, order_id: str, order: dict) -> None:
