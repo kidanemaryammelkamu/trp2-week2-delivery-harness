@@ -54,6 +54,8 @@ def setup(release=True):
     orders.pipeline = FakePipeline
     orders.STATE = tmp / "state"
     orders.STATE.mkdir()
+    import harness.relay as relay
+    relay.LOG_FILE = tmp / "relay.log"  # test events never go into the real evidence log
     orders.HOLD_POLL_S = 0.05
     if release:
         (orders.STATE / "RELEASE_ALL").write_text("")
