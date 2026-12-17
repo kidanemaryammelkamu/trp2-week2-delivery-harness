@@ -209,7 +209,7 @@ def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit:
             "examiner_independent": independent, "saved_to": out_dir.as_posix()}
 
 
-def main(order_dir: Path, run_id: str, max_calls: int = 2) -> dict:
+def main(order_dir: Path, run_id: str, max_calls: int = 4) -> dict:
     from harness import mold as mold_mod
     from harness import product_repo as pr
     m = mold_mod.build(order_dir)

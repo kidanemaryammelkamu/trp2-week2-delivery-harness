@@ -138,6 +138,22 @@ def test_same_model_is_paced_to_its_per_minute_limit():
         assert waits and 11 < waits[0] <= 12  # 5 per minute -> 12 s apart
 
 
+def test_all_busy_waits_and_tries_the_list_once_more():
+    with tempfile.TemporaryDirectory() as t:
+        state = {"n": 0}
+
+        def call(model, system, user):
+            state["n"] += 1
+            if state["n"] <= 2:  # both models busy in round 1
+                raise stages.Busy("http 503")
+            return json.dumps({"files": []}), 1, 1
+        waits = []
+        run = stages.Run(run_id="r", product="p", caller=call, ledger=Path(t) / "l.jsonl", sleep=waits.append)
+        _, entry = run.ask("plan", stages.PLAN_SYS, "{}")
+        assert stages.ROUND_WAIT_S in waits and entry["model"] == "gemini-3.5-flash-lite"
+        assert len(entry["tried"]) == 2
+
+
 def test_interface_always_has_action_amount_and_rules():
     i = stages.normalise_interface({"output_fields": {"decision": "x"}, "examples": [{"bad": 1}]})
     assert {"action", "amount_cents", "rules", "decision"} <= set(i["output_fields"])

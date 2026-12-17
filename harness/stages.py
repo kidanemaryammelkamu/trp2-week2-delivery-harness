@@ -47,13 +47,15 @@ ROUTES: dict[str, dict] = {
                  "reason": "running tests needs no model"},
     # The examiner must not be a builder: Gemma is another model family, and the
     # backup (3.5 Flash Lite) never writes code here (implement uses 3.8/3.6/3.1).
-    "examine": {"models": ["gemma-4-31b-it", "gemini-3.5-flash-lite"], "max_calls": 2,
+    "examine": {"models": ["gemma-4-31b-it", "gemini-3.5-flash-lite"], "max_calls": 4,
                 "reason": "hidden checks written by a model that is not the code writer"},
 }
 BUILDER_MODELS = set(ROUTES["implement"]["models"])
 PER_MINUTE = {"gemini-3.5-flash-lite": 15, "gemini-3.1-flash-lite": 15, "gemini-3.8-flash": 5,
               "gemini-3.6-flash": 5, "gemma-4-31b-it": 30}
 PRICE_PER_MTOK = {}  # free tier: every model costs $0; add prices here if a paid gateway is used
+ROUNDS = 2          # when every model of a stage is busy, try the whole list once more
+ROUND_WAIT_S = 20.0
 RUN_BUDGET_CALLS = int(os.environ.get("STAGE_MAX_CALLS", "20"))
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
 
@@ -154,7 +156,10 @@ class Run:
         started = time.monotonic()
         entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": self.run_id, "product": self.product,
                  "stage": stage, "harness": HARNESS, "issue": issue, "route_reason": route["reason"]}
-        for model in route["models"]:
+        rounds = [m for _ in range(ROUNDS) for m in route["models"]]
+        for n, model in enumerate(rounds):
+            if n and n % len(route["models"]) == 0:
+                self.sleep(ROUND_WAIT_S)  # every model was busy: wait, then try the list once more
             if STOP_FILE.exists():
                 raise BudgetSpent("kill switch state/STOP_MODEL is on")
             with self._lock:
