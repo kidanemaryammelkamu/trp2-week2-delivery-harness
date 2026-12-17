@@ -12,7 +12,10 @@ Building the app (discovery, refund rules) is added in Phase 3.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import json
 import re
+import time
 from typing import Any, Callable
 
 from .store import Store
@@ -38,6 +41,17 @@ def redact(value: Any) -> Any:
 def scoped(run: str, key: str) -> str:
     """Memory key for one run: the same ids (orders, tickets, approvals) repeat across runs."""
     return f"{run}|{key}" if run else key
+
+
+CLAIM_WAIT_S = 45.0    # a copy waits this long for the first answer (deliver deadline is 60 s)
+CLAIM_STALE_S = 120.0  # a claim with no answer after this long means the first worker died
+
+
+def fingerprint(args: dict) -> str:
+    """What the request is about. Timestamps such as virtual_now are left out on purpose:
+    a resend may carry a new time but is still the same request."""
+    core = {"kind": args.get("kind"), "product_id": args.get("product_id"), "payload": args.get("payload")}
+    return hashlib.sha256(json.dumps(core, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def now_iso() -> str:
@@ -127,15 +141,48 @@ class FrontDoor:
             raise ToolError("invalid_arguments", "request_id is required")
 
         key = scoped(str(args.get("_run") or ""), request_id)
-        earlier = self.store.get("delivery", key)
-        if earlier is not None:
-            return earlier["answer"]  # same request_id -> the first result, no new action
+        fp = fingerprint(args)
 
-        answer = self.handle_delivery(args)
+        # 1) Reserve the receipt number BEFORE doing any work, so two copies
+        #    arriving at the same moment cannot both act.
+        claim, mine = self.store.put_first("delivery_claim", key, {"fp": fp, "at": time.time()})
+        if not mine:
+            if claim.get("fp") != fp:
+                # The contract says deliver is idempotent on request_id: the first result
+                # wins. We do not error (that could fail Sim Hours' contract check);
+                # we record the mismatch so a person can look at it.
+                self.store.put_first("delivery_conflict", f"{key}|{fp}",
+                                     {"request_id": request_id, "first_fp": claim.get("fp"),
+                                      "this_fp": fp, "args": redact(args), "at": now_iso()})
+            earlier = self.store.get("delivery", key) if claim.get("failed") else self.wait_for_result(key)
+            if earlier is not None:
+                return earlier["answer"]  # same request_id -> the first result, no new action
+            if not claim.get("failed") and time.time() - float(claim.get("at", 0)) < CLAIM_STALE_S:
+                return {"request_id": request_id, "status": "deferred",
+                        "summary": "Already being handled; the first result will be kept."}
+            # The first worker died mid-way (restart): take over. Safe, because every
+            # money call carries an idempotency key built from the facts.
+            self.store.put("delivery_claim", key, {"fp": fp, "at": time.time(), "takeover": True})
+
+        try:
+            answer = self.handle_delivery(args)
+        except Exception:
+            # Free the receipt so Sim Hours' retry can try again at once.
+            self.store.put("delivery_claim", key, {"fp": fp, "at": 0, "failed": True})
+            raise
         stored, _ = self.store.put_first(
             "delivery", key, {"answer": answer, "args": redact(args), "at": now_iso()}
         )
         return stored["answer"]
+
+    def wait_for_result(self, key: str, wait_s: float | None = None) -> dict | None:
+        """A copy of a request already in progress waits for the first worker's answer."""
+        deadline = time.monotonic() + (CLAIM_WAIT_S if wait_s is None else wait_s)
+        while True:
+            earlier = self.store.get("delivery", key)
+            if earlier is not None or time.monotonic() >= deadline:
+                return earlier
+            time.sleep(0.5)
 
     def handle_delivery(self, args: dict) -> dict:
         """Pass the delivery to the product's live version (read once, at arrival)."""

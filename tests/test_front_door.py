@@ -73,6 +73,63 @@ def test_redact_hides_tokens():
     assert out["world"]["mcp_url"] == "https://x"
 
 
+def test_two_copies_at_the_same_moment_act_once():
+    import threading
+    import time as _t
+    door = make_door()
+    work = []
+
+    def slow(args):
+        work.append(args["request_id"])
+        _t.sleep(0.6)  # the first copy is still working when the second arrives
+        return {"request_id": args["request_id"], "status": "done"}
+    door.handle_delivery = slow
+    req = {"request_id": "r9", "kind": "ticket.created", "payload": {"ticket_id": "T9"}}
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(door.deliver(dict(req)))) for _ in range(2)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert work == ["r9"], work  # only ONE copy did the work
+    assert out[0] == out[1] == {"request_id": "r9", "status": "done"}
+
+
+def test_same_request_id_with_different_arguments_keeps_first_result_and_is_recorded():
+    door = make_door()
+    door.handle_delivery = lambda a: {"status": "done", "ticket": a["payload"]["ticket_id"]}
+    a = door.deliver({"request_id": "r1", "kind": "ticket.created", "payload": {"ticket_id": "T1"}})
+    b = door.deliver({"request_id": "r1", "kind": "ticket.created", "payload": {"ticket_id": "T2"}})
+    assert a == b == {"status": "done", "ticket": "T1"}  # contract: idempotent on request_id
+    assert len(door.store.all("delivery_conflict")) == 1
+
+
+def test_resend_with_a_new_time_is_still_the_same_request():
+    door = make_door()
+    door.handle_delivery = lambda a: {"status": "done", "n": 1}
+    a = door.deliver({"request_id": "r2", "kind": "k", "payload": {"x": 1}, "virtual_now": "T1"})
+    b = door.deliver({"request_id": "r2", "kind": "k", "payload": {"x": 1}, "virtual_now": "T2"})
+    assert a == b
+
+
+def test_a_crashed_first_try_lets_the_retry_work_at_once():
+    door = make_door()
+    state = {"n": 0}
+
+    def flaky(args):
+        state["n"] += 1
+        if state["n"] == 1:
+            raise RuntimeError("boom")
+        return {"status": "done"}
+    door.handle_delivery = flaky
+    req = {"request_id": "r3", "kind": "k", "payload": {}}
+    try:
+        door.deliver(dict(req))
+    except RuntimeError:
+        pass
+    assert door.deliver(dict(req)) == {"status": "done"} and state["n"] == 2
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
