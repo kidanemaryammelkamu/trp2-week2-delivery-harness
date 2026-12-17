@@ -37,6 +37,19 @@ REPO = Path(__file__).resolve().parent.parent
 DELIVERIES = REPO / "deliveries"
 
 
+def run_folder(run: str) -> str:
+    """deliveries/<run>/: one folder per Sim Hours run (the Final brief asks per submitted run)."""
+    return re.sub(r"[^\w.-]", "_", run)[:60] if run else "local"
+
+
+def save_delivery(root: Path, run: str, request_id: str, record: dict) -> None:
+    folder = root / run_folder(run)
+    folder.mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r"[^\w.-]", "_", request_id)[:120]
+    (folder / f"{safe}.json").write_text(json.dumps(redact(record), indent=2, default=str,
+                                                    ensure_ascii=False), encoding="utf-8")
+
+
 def pick(d: Any, *names: str, default: Any = None) -> Any:
     """Field from a service answer, trying several possible names."""
     if not isinstance(d, dict):
@@ -158,11 +171,7 @@ class BaseDesk:
                 "summary": summary[:2000]}
 
     def save(self, request_id: str, record: dict) -> None:
-        folder = self.deliveries_dir()
-        folder.mkdir(parents=True, exist_ok=True)
-        safe = re.sub(r"[^\w.-]", "_", request_id)[:120]
-        (folder / f"{safe}.json").write_text(json.dumps(redact(record), indent=2, default=str,
-                                                        ensure_ascii=False), encoding="utf-8")
+        save_delivery(self.deliveries_dir(), self.run, request_id, record)
 
     # ---- world calls -------------------------------------------------------------
     async def call(self, w, record: dict, tool: str, args: dict) -> dict:

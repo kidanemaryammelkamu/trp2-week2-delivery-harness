@@ -82,7 +82,7 @@ def test_small_refund_is_paid_once_replied_and_solved():
     refunds = [a for t, a in FakeWorld.calls if t == "payments_refund"]
     assert len(refunds) == 1 and refunds[0]["amount"] == 10000 and refunds[0]["idempotency_key"] == "T1:refund:L1"
     assert tools()[-2:] == ["helpdesk_reply", "helpdesk_set_status"]
-    assert (tmp / "deliveries" / "r1.json").exists()
+    assert (tmp / "deliveries" / "local" / "r1.json").exists()  # deliveries/<run>/; no run in tests
     shutil.rmtree(tmp, ignore_errors=True)
 
 

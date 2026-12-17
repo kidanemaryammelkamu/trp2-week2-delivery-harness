@@ -39,14 +39,25 @@ def load(key: str, store: Any) -> Any:
 class SafeDesk:
     """Answers every delivery on time and changes nothing in the world."""
 
+    deliveries_root = None  # tests point this at a temp folder
+
     def __init__(self, store: Any = None) -> None:
         self.store = store
 
     def handle(self, args: dict, version: str) -> dict:
-        return {"request_id": args.get("request_id"), "status": "deferred",
-                "served_by_version": version or "1.0.0",
-                "summary": "Received and recorded. This client's app is not released yet, "
-                           "so no action was taken; a person will follow up."}
+        from .appkit import DELIVERIES, save_delivery
+        from .front_door import now_iso
+
+        out = {"request_id": args.get("request_id"), "status": "deferred",
+               "served_by_version": version or "1.0.0",
+               "summary": "Received and recorded. This client's app is not released yet, "
+                          "so no action was taken; a person will follow up."}
+        save_delivery(self.deliveries_root or DELIVERIES, str(args.get("_run") or ""),
+                      str(args.get("request_id")),
+                      {"request_id": args.get("request_id"), "kind": args.get("kind"), "version": version,
+                       "virtual_now": args.get("virtual_now"), "payload": args.get("payload"),
+                       "steps": [], "app": "SafeDesk", "at": now_iso(), "answer": out, "ms": 0})
+        return out
 
     def health(self, product_id: str, version: str) -> tuple[bool, str]:
         return True, "safe desk: takes no action"

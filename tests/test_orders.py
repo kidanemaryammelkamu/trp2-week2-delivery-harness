@@ -68,6 +68,8 @@ def setup(release=True):
     orders.STATE.mkdir()
     import harness.relay as relay
     relay.LOG_FILE = tmp / "relay.log"  # test events never go into the real evidence log
+    from harness.apps import SafeDesk
+    SafeDesk.deliveries_root = tmp / "deliveries"  # nor into the real deliveries/ folder
     orders.HOLD_POLL_S = 0.05
     if release:
         (orders.STATE / "RELEASE_ALL").write_text("")

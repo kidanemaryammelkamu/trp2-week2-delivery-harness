@@ -246,10 +246,9 @@ class Desk:
                 "summary": summary[:2000]}
 
     def save(self, request_id: str, record: dict) -> None:
-        DELIVERIES.mkdir(exist_ok=True)
-        safe = re.sub(r"[^\w.-]", "_", request_id)[:120]
-        (DELIVERIES / f"{safe}.json").write_text(json.dumps(redact(record), indent=2, default=str,
-                                                            ensure_ascii=False), encoding="utf-8")
+        from ..appkit import save_delivery  # deliveries/<run>/<request_id>.json, same as every app
+
+        save_delivery(DELIVERIES, self.run, request_id, record)
 
     async def call(self, w: WorldClient, record: dict, tool: str, args: dict) -> dict:
         try:

@@ -21,3 +21,5 @@ CLAUDE.md
 # contract-check orders are fake, not client evidence
 conversations/check-*
 deliveries/check-*
+deliveries/*/check-*
+deliveries/local/
