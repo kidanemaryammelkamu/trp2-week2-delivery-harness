@@ -165,6 +165,36 @@ def test_rules_file_changes_take_effect_without_restart():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_rehearsal_registered_client_app_is_used_by_the_front_door():
+    """Friday morning step 7, rehearsed: one line in apps.py and the door uses the client's app."""
+    import harness.apps as apps
+    from harness.front_door import FrontDoor
+    tmp = Path(tempfile.mkdtemp())
+    door = FrontDoor(Store(tmp / "t.db"))
+    door.deploy.log_path = tmp / "deploys.jsonl"
+    door.deploy.health = door.health
+    door.submit_order({"order_id": "o1", "product_id": "p1", "client_name": "Juniper Bikes", "world": WORLD})
+    assert type(door.desk_for("p1")).__name__ == "SafeDesk"  # before: no app, no money
+    apps.APPS["juniper"] = "harness.client_template:TemplateDesk"
+    try:
+        door2 = FrontDoor(door.store)  # as after the restart
+        door2.deploy.log_path = tmp / "deploys.jsonl"
+        door2.deploy.health = door2.health
+        desk = door2.desk_for("p1")
+        assert isinstance(desk, TemplateDesk)
+        desk.world_client = lambda world, key: FakeWorld(world, key)
+        desk.deliveries_dir = lambda: tmp / "deliveries"
+        FakeWorld.calls, FakeWorld.done_keys, FakeWorld.fail_refund_once = [], {}, False
+        assert door2.deploy.release_first("p1", "1.0.0")["switched"]  # health check by the client's app
+        out = door2.deliver({"request_id": "r1", "product_id": "p1", "kind": "ticket.created",
+                             "virtual_now": "2026-12-15T10:00:00", "payload": {"ticket_id": "T1"}})
+        assert out["status"] == "handled" and out["served_by_version"] == "1.0.0"
+        assert tools().count("payments_refund") == 1
+    finally:
+        apps.APPS.pop("juniper", None)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_health_check_passes_on_known_cases():
     tmp, desk = setup()
     assert desk.health("p1", "1.0.0")[0]
