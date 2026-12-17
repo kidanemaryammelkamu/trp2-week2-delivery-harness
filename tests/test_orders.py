@@ -43,6 +43,7 @@ def setup():
     orders.WorldClient = FakeWorld
     CALLS.clear()
     door = FrontDoor(Store(tmp / "t.db"))
+    door.deploy.log_path = tmp / "deploys.jsonl"  # never the real ledger
     return tmp, door, orders.OrderWorker(door)
 
 
@@ -87,6 +88,19 @@ def test_change_order_switches_version_and_reports():
     assert CALLS[-1][0] == "report_change_live" and CALLS[-1][1]["order_id"] == "c1"
     d = door.deliver({"request_id": "r9", "product_id": "p1"})
     assert d["served_by_version"] == "1.1.0"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_change_that_fails_health_check_is_not_reported_live():
+    tmp, door, worker = setup()
+    door.submit_order({"order_id": "o1", "product_id": "p1", "world": WORLD})
+    asyncio.run(worker.run_new("o1", door.store.get("order", "o1")))
+    door.deploy.health = lambda p, v: (v == "1.0.0", "bad build" if v != "1.0.0" else "ok")
+    door.submit_order({"order_id": "c1", "kind": "change", "product_id": "p1"})
+    asyncio.run(worker.run_change("c1", door.store.get("order", "c1")))
+    assert worker.live_version("p1") == "1.0.0"  # blue keeps serving
+    assert "report_change_live" not in [t for t, _ in CALLS]
+    assert door.order_status({"order_id": "c1"})["state"] == "failed"
     shutil.rmtree(tmp, ignore_errors=True)
 
 

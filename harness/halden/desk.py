@@ -169,6 +169,35 @@ class Desk:
     def policy_for(self, version: str) -> P.Policy:
         return P.POLICY_V1 if version in ("", "0.0.0", "1.0.0") else P.POLICY_V2
 
+    def health(self, product_id: str, version: str) -> tuple[bool, str]:
+        """Blue-green taste test: the version's rules on known cases. No money, no world.
+
+        The expected answers come from the brief, not from the code under test:
+        1.0.0 is the first policy; every later version must carry the holiday
+        change order (45-day window for Nov 15 - Dec 31 deliveries, $150 limit).
+        """
+        pol = self.policy_for(version)
+        holiday = version not in ("", "0.0.0", "1.0.0")
+
+        def facts(delivered: dt.date, now: dt.date, paid: int) -> P.Facts:
+            return P.Facts(virtual_now=now, identified=True, delivered=delivered,
+                           items=[P.ReturnedItem(line=P.Line(line_id="probe", paid=paid))])
+
+        probes = [  # (name, facts, expected action, expected cents, expected needs_approval)
+            ("day 10, $100, changed mind", facts(dt.date(2026, 10, 1), dt.date(2026, 10, 11), 10000),
+             "refund", 9200, False),
+            ("holiday delivery, day 42", facts(dt.date(2026, 11, 20), dt.date(2027, 1, 1), 10000),
+             "refund" if holiday else "offer_credit_or_exchange", 9200, False),
+            ("day 10, $200 (approval limit)", facts(dt.date(2026, 10, 1), dt.date(2026, 10, 11), 20000),
+             "refund", 19200, holiday),
+        ]
+        for name, f, action, cents, needs in probes:
+            d = P.decide(f, pol)
+            if (d.action, d.amount, d.needs_approval) != (action, cents, needs):
+                return False, (f"{version} failed '{name}': got {d.action} {d.amount} "
+                               f"approval={d.needs_approval}, expected {action} {cents} approval={needs}")
+        return True, f"{version} passed {len(probes)} known cases"
+
     # entry from FrontDoor.handle_delivery (runs in a worker thread)
     def handle(self, args: dict, version: str) -> dict:
         return asyncio.run(self._handle(args, version))

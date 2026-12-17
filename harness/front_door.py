@@ -64,6 +64,9 @@ class FrontDoor:
         # Set by the relay: called once per new order to start the work in the background.
         self.on_new_order: Callable[[str], None] | None = None
         self.desk: Any = None  # the app behind the door (set by the relay)
+        from .deploy import Deployer  # here, not at the top: deploy.py imports this file
+
+        self.deploy = Deployer(store)  # blue-green: which version serves, and what is in flight
 
     # ---- describe -------------------------------------------------------
     def describe(self, args: dict) -> dict:
@@ -185,9 +188,15 @@ class FrontDoor:
             time.sleep(0.5)
 
     def handle_delivery(self, args: dict) -> dict:
-        """Pass the delivery to the product's live version (read once, at arrival)."""
+        """Pass the delivery to the product's live version, picked once at arrival.
+
+        If a switch happens while this delivery is being handled, it still finishes
+        in the version it started in (the old kitchen drains)."""
         product_id = args.get("product_id") or ""
-        version = (self.store.get("live_version", product_id) or {}).get("version", "0.0.0")
+        with self.deploy.serving(product_id) as version:
+            return self._serve(args, version)
+
+    def _serve(self, args: dict, version: str) -> dict:
         if self.desk is not None:
             return self.desk.handle(args, version)
         return {

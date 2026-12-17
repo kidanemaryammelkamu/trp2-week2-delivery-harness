@@ -150,6 +150,7 @@ def main() -> None:
 
     door = FrontDoor(Store())
     door.desk = Desk(door.store)
+    door.deploy.health = door.desk.health  # blue-green taste test before every switch
     worker = RelayWorker(door, OrderWorker(door))
     log(f"harness starting (state in {Path(STATE_DIR).name}/)")
     try:

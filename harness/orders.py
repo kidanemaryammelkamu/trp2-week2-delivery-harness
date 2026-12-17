@@ -78,9 +78,9 @@ class OrderWorker:
     def live_version(self, product_id: str) -> str:
         return (self.store.get("live_version", product_id) or {}).get("version", "")
 
-    def set_live(self, product_id: str, version: str) -> None:
-        """The switch: from now on every new delivery is served by this version."""
-        self.store.put("live_version", product_id, {"version": version, "since": now_iso()})
+    def set_live(self, product_id: str, version: str) -> dict:
+        """First release: health-check the version, then point new deliveries at it."""
+        return self.door.deploy.release_first(product_id, version)
 
     # ---- entry point -----------------------------------------------------
     def start(self, order_id: str) -> None:
@@ -216,12 +216,21 @@ class OrderWorker:
         old = self.live_version(product_id) or FIRST_VERSION
         new = next_version(old)
 
-        # Blue-green: TODO Phase 3 — the new rules are built and checked here
-        # while `old` keeps serving. Then one switch moves new deliveries over.
-        self.set_live(product_id, new)
+        # Blue-green (harness/deploy.py): `old` keeps serving while `new` is
+        # health-checked; then one switch moves NEW deliveries over, and the
+        # deliveries `old` already started finish there (drain). Runs in a thread
+        # because draining waits, and the event loop must keep serving meanwhile.
+        result = await asyncio.to_thread(self.door.deploy.switch, product_id, new)
         self.store.put("change_log", order_id, {"product_id": product_id, "from": old, "to": new,
+                                                "result": result,
                                                 "request_text": order.get("request_text"), "at": now_iso()})
-        log(f"order {order_id}: switched {product_id} {old} -> {new}")
+        if not result["switched"]:
+            log(f"order {order_id}: switch cancelled, {old} keeps serving: {result['health']}")
+            self.door.set_state(order_id, "failed", "health_check",
+                                f"Version {new} failed its health check; {old} still serving.", old)
+            return  # never report a change live that is not live
+        log(f"order {order_id}: switched {product_id} {old} -> {new} "
+            f"({result['left_in_blue']} left in {old} after drain)")
 
         if is_real_world(world):
             async with WorldClient(world, "factory") as w:
