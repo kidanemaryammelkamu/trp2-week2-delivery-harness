@@ -99,16 +99,31 @@ class TemplateDesk(BaseDesk):
                 return False, f"{version}: day {days} gave {got}, expected {want}"
         return True, f"{version} passed {len(cases)} known cases"
 
+    async def other_work(self, w, args, payload, version, record):
+        """Scheduled work / events that are not customer tickets (Larkspur: "scheduled work").
+
+        TODO from the mold: which kinds come, what the people said to do with each,
+        which tool does it. Until filled: recorded, nothing changed, said honestly.
+        Example shape when filled:
+            if args.get("kind") == "<kind>":
+                ... plain-code rule from the mold ...
+                return Plan(steps=[...each with idempotency_key...], reply="", ticket_id=..., key=...)
+        """
+        return await super().other_work(w, args, payload, version, record)
+
     async def decide_ticket(self, w, args, payload, version, record):
         ticket_id = self.ticket_id_of(payload)
         key = ticket_id  # idempotency keys come from the facts, so a retry reuses them
-        t = await self.call(w, record, self.TOOLS["get_ticket"], {"ticket_id": ticket_id})
+        get_ticket = await self.tool(w, self.TOOLS["get_ticket"], "tickets_get", "support_get_ticket")
+        t = await self.call(w, record, get_ticket, {"ticket_id": ticket_id})
         inner = pick(t, "ticket", default=t) or {}
         text = str(pick(inner, "text", "body", "message", default="") or "")
         order_id = pick(payload, "order_id") or pick(inner, "order_id")
         now = _date(args.get("virtual_now"))  # scenario time, never the machine clock
 
-        order = await self.call(w, record, "payments_get_order", {"order_id": str(order_id)}) if order_id else None
+        # Larkspur has its own "orders" service; Halden kept orders in payments. Use what exists.
+        get_order = await self.tool(w, "orders_get_order", "orders_get", "payments_get_order")
+        order = await self.call(w, record, get_order, {"order_id": str(order_id)}) if order_id else None
         lines = pick(order, "lines", default=[]) or []
         delivered = _date(pick(order, "delivered_on", "delivered", default=None))
         days = (now - delivered).days if (now and delivered and lines) else None
@@ -130,7 +145,8 @@ class TemplateDesk(BaseDesk):
             await self.set_status(w, record, ticket_id, key, self.DONE_STATUS)
             return Done("handled", f"Declined ({rules}): {d.reason}")
         line_id = str(pick(lines[0], "line_id", "id", default=""))
-        step = {"tool": "payments_refund", "args": {
+        refund = await self.tool(w, "payments_refund", "payments_refund_line", "orders_refund")  # TODO check args
+        step = {"tool": refund, "args": {
             "amount": d.amount, "reason": f"Ticket {ticket_id}: {rules}", "line_id": line_id,
             "order_id": str(order_id), "idempotency_key": f"{key}:refund:{line_id}"}}
         return Plan(steps=[step], reply=f"We've refunded ${d.amount / 100:.2f}.", ticket_id=ticket_id, key=key,

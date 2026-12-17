@@ -27,6 +27,11 @@ class FakeWorld:
     calls: list = []
     done_keys: dict = {}
     fail_refund_once = False
+    tools = {"helpdesk_get_ticket", "payments_get_order", "payments_refund", "helpdesk_reply",
+             "helpdesk_note", "helpdesk_set_status", "teamchat_request_approval"}
+
+    async def list_tools(self):
+        return [{"name": n} for n in FakeWorld.tools]
 
     def __init__(self, world, key):
         assert key == "app"
@@ -44,7 +49,7 @@ class FakeWorld:
             return FakeWorld.done_keys[k]
         if tool == "helpdesk_get_ticket":
             return TICKETS[args["ticket_id"]]
-        if tool == "payments_get_order":
+        if tool in ("payments_get_order", "orders_get_order"):
             return ORDERS[args["order_id"]]
         if tool == "payments_refund" and FakeWorld.fail_refund_once:
             FakeWorld.fail_refund_once = False
@@ -192,6 +197,29 @@ def test_rehearsal_registered_client_app_is_used_by_the_front_door():
         assert tools().count("payments_refund") == 1
     finally:
         apps.APPS.pop("juniper", None)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_a_world_with_an_orders_service_is_used_by_name():
+    tmp, desk = setup()
+    saved = set(FakeWorld.tools)
+    FakeWorld.tools = (saved - {"payments_get_order"}) | {"orders_get_order"}  # like Larkspur
+    try:
+        out = ticket(desk, "r1", "T1")
+    finally:
+        FakeWorld.tools = saved
+    assert "orders_get_order" in tools() and "payments_get_order" not in tools()
+    assert out["status"] == "handled"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_scheduled_work_is_recorded_and_moves_nothing():
+    tmp, desk = setup()
+    out = desk.handle({"request_id": "s1", "product_id": "p1", "kind": "schedule.daily_close",
+                       "payload": {"job": "close"}}, "1.0.0")
+    assert out["status"] == "deferred" and "nothing was changed" in out["summary"]
+    assert not any(t.startswith("payments_") for t in tools())
+    assert (tmp / "deliveries" / "local" / "s1.json").exists()
     shutil.rmtree(tmp, ignore_errors=True)
 
 

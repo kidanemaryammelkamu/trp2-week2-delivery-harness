@@ -117,6 +117,30 @@ class BaseDesk:
     def ticket_id_of(self, payload: dict) -> str:
         return str(pick(payload, "ticket_id", "id", default=""))
 
+    async def other_work(self, w, args: dict, payload: dict, version: str, record: dict) -> "Done | Plan":
+        """Work that is not a customer ticket (scheduled jobs, events). Larkspur has some
+        ("scheduled work"). Default: record it, move nothing, and say so honestly."""
+        return Done("deferred", f"Recorded {args.get('kind')}; this app has no rule for this kind of work yet, "
+                                "so nothing was changed. A person will follow up.")
+
+    # ---- tool names differ between worlds (Halden: payments_get_order; Larkspur has an
+    #      "orders" service). Ask the world which tools exist, once, and pick by name.
+    async def available_tools(self, w) -> set[str]:
+        if getattr(self, "_tools", None) is None:
+            try:
+                self._tools = {t["name"] for t in await w.list_tools()}
+            except Exception:
+                self._tools = set()
+        return self._tools
+
+    async def tool(self, w, *candidates: str) -> str:
+        """The first candidate tool the world really has (else the first candidate)."""
+        have = await self.available_tools(w)
+        for name in candidates:
+            if name in have:
+                return name
+        return candidates[0]
+
     # ---- one delivery ------------------------------------------------------------
     def world_for(self, product_id: str) -> dict | None:
         for oid, o in self.store.all("order").items():
@@ -155,8 +179,10 @@ class BaseDesk:
             elif kind in ("approval.decided", "approval_decided"):
                 async with self.world_client(world, "app") as w:
                     out = await self.approval(w, payload, version, record, request_id)
-            else:
-                out = self.answer(request_id, "handled", version, f"Recorded {kind}; no action needed.")
+            else:  # not a ticket and not an approval: scheduled work, events...
+                async with self.world_client(world, "app") as w:
+                    result = await self.other_work(w, args, payload, version, record)
+                    out = await self.carry_out(w, record, request_id, version, result)
         except WorldError as e:
             record["error"] = str(e)
             out = self.answer(request_id, "deferred", version,
@@ -227,8 +253,9 @@ class BaseDesk:
     async def run_plan(self, w, record: dict, plan: dict) -> None:
         for s in plan["steps"]:
             await self.call(w, record, s["tool"], s["args"])  # each carries its idempotency_key
-        await self.reply(w, record, plan["ticket_id"], plan["key"], plan["reply"], "done")
-        await self.set_status(w, record, plan["ticket_id"], plan["key"], self.DONE_STATUS)
+        if plan.get("ticket_id") and plan.get("reply"):  # scheduled work has no ticket to answer
+            await self.reply(w, record, plan["ticket_id"], plan["key"], plan["reply"], "done")
+            await self.set_status(w, record, plan["ticket_id"], plan["key"], self.DONE_STATUS)
 
     # ---- approval.decided ------------------------------------------------------------
     async def approval(self, w, payload: dict, version: str, record: dict, request_id: str) -> dict:
