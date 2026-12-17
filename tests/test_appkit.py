@@ -143,6 +143,28 @@ def test_service_error_defers_and_the_retry_pays_once():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_rules_file_changes_take_effect_without_restart():
+    import json
+    import time
+    import harness.client_template as tpl
+    tmp, desk = setup()
+    path = tmp / "rules.json"
+    path.write_text(json.dumps({"1": {"window_days": 30}}))
+    tpl.RULES_FILE = path
+    try:
+        assert desk.rules_for("1.0.0").window_days == 30
+        assert desk.rules_for("1.1.0").window_days == 30  # no "2" yet: the default
+        time.sleep(0.05)
+        path.write_text(json.dumps({"1": {"window_days": 30}, "2": {"window_days": 45, "unknown": 1}}))
+        import os
+        os.utime(path, None)
+        assert desk.rules_for("1.1.0").window_days == 45
+        assert desk.rules_for("1.0.0").window_days == 30
+    finally:
+        tpl.RULES_FILE = None
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_health_check_passes_on_known_cases():
     tmp, desk = setup()
     assert desk.health("p1", "1.0.0")[0]

@@ -11,8 +11,10 @@ come from an answer in questions.jsonl or be a marked default. Never invent.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from .appkit import BaseDesk, Done, Plan, pick
 
@@ -29,6 +31,28 @@ class Rules:
 
 RULES_V1 = Rules()
 RULES_V2 = Rules(version="2")     # TODO the change order's new numbers
+
+# The numbers can also live in a JSON file, read again whenever it changes, so a
+# change order's new numbers go live WITHOUT restarting the harness (a restart
+# mid-shift could miss deliveries). Format: {"1": {"window_days": 30, ...}, "2": {...}}
+REPO = Path(__file__).resolve().parents[1] if __name__ == "harness.client_template" else Path(__file__).resolve().parents[2]
+RULES_FILE: Path | None = None    # TODO e.g. REPO / "rules" / "<client>.json"
+_cache: dict = {"mtime": None, "data": {}}
+
+
+def load_rules(version_key: str, default: Rules, path: Path | None = None) -> Rules:
+    path = path or RULES_FILE
+    if path is None or not path.exists():
+        return default
+    mtime = path.stat().st_mtime
+    if _cache["mtime"] != (path, mtime):
+        _cache["data"] = json.loads(path.read_text(encoding="utf-8"))
+        _cache["mtime"] = (path, mtime)
+    values = _cache["data"].get(version_key)
+    if not values:
+        return default
+    known = {k: v for k, v in values.items() if k in Rules.__dataclass_fields__}
+    return Rules(**{**default.__dict__, **known, "version": version_key})
 
 
 @dataclass
@@ -61,7 +85,9 @@ class TemplateDesk(BaseDesk):
     APPROVAL_CHANNEL = "approvals"      # TODO from discovery (channel name, no #)
 
     def rules_for(self, version: str) -> Rules:
-        return RULES_V1 if version in ("", "0.0.0", "1.0.0") else RULES_V2
+        if version in ("", "0.0.0", "1.0.0"):
+            return load_rules("1", RULES_V1)
+        return load_rules("2", RULES_V2)
 
     def health(self, product_id: str, version: str) -> tuple[bool, str]:
         """Known cases from the mold (TODO: the client's own worked examples)."""

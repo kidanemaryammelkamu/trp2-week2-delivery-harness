@@ -172,6 +172,27 @@ def test_unknown_client_is_served_by_safe_desk_never_by_halden():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_new_client_change_waits_for_release_while_old_version_serves():
+    tmp, door, worker = setup(release=True)
+    door.submit_order({"order_id": "o9", "product_id": "p9", "client_name": "Juniper Bikes", "world": WORLD})
+    asyncio.run(worker.run_new("o9", door.store.get("order", "o9")))
+    (orders.STATE / "RELEASE_ALL").unlink()
+
+    async def go():
+        door.submit_order({"order_id": "c9", "kind": "change", "product_id": "p9"})
+        task = asyncio.create_task(worker.run_change("c9", door.store.get("order", "c9")))
+        await asyncio.sleep(0.3)
+        assert worker.live_version("p9") == "1.0.0"  # old version still serving
+        assert "report_change_live" not in [t for t, _ in CALLS]
+        (orders.STATE / "RELEASE_c9").write_text("")
+        await asyncio.wait_for(task, 5)
+
+    asyncio.run(go())
+    assert worker.live_version("p9") == "1.1.0"
+    assert CALLS[-1][0] == "report_change_live"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_submit_order_calls_the_hook_once():
     tmp, door, _ = setup()
     seen = []

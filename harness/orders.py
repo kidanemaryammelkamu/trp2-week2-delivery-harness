@@ -288,6 +288,13 @@ class OrderWorker:
         old = self.live_version(product_id) or FIRST_VERSION
         new = next_version(old)
 
+        # A client without a prepared version 2 (not Halden): a person puts the
+        # change order's numbers in the client's rules file, then releases
+        # (state/RELEASE_<change order_id>). The old version serves meanwhile.
+        self._save(order_id, "change_request.json", {"request_text": order.get("request_text")})
+        if app_key(self.door.client_of(product_id) or "") != "halden":
+            await self.wait_for_release(order_id, world)
+
         # Blue-green (harness/deploy.py): `old` keeps serving while `new` is
         # health-checked; then one switch moves NEW deliveries over, and the
         # deliveries `old` already started finish there (drain). Runs in a thread
