@@ -47,6 +47,15 @@ def test_never_the_same_question_to_the_same_person_and_limit_kept():
     assert len(set(plan)) == len(plan)
 
 
+def test_unknown_business_questions_come_early_and_fit_the_limit():
+    from harness.discovery import questions_for
+    qs = questions_for({"id": "x", "role": "founder", "suggested_questions": ["What do you sell?"]})
+    assert qs[0] == "What do you sell?"  # their own question first
+    assert "scheduled" in qs[1]  # then the most important any-business question
+    assert any("person" in q for q in qs) and any("amounts, counts, days" in q for q in qs)
+    assert all(len(q) <= 500 for q in qs) and len(qs) == len(set(qs))
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

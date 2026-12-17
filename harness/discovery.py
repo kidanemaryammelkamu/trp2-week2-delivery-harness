@@ -57,6 +57,34 @@ GENERIC = [
     "What mistakes have past tools made that we must avoid?",
 ]
 
+# Asked of everyone after their role bank, for a client we have never met (Friday).
+# One topic each, about things any business has: scheduled jobs, limits, people-only
+# cases, stock, repeats. Halden showed that a specific topic gets the rule behind it.
+ANY_BUSINESS: dict[str, list[str]] = {
+    "operations": [
+        "Which scheduled or recurring jobs must the app run (daily, weekly, at a set time), and what exactly should it do in each?",
+        "Which requests must always go to a person, and the app must never decide alone?",
+        "What should the app do when an item is out of stock or cannot be supplied?",
+    ],
+    "finance": [
+        "Above what amount must a person approve, and where should the app ask for that approval?",
+        "Which fees, discounts or credits must the app apply, and how exactly is each calculated?",
+    ],
+    "support": [
+        "What should the app do when the same customer writes twice about the same problem?",
+        "Which deadlines or time windows (in days or hours) decide what a customer can get?",
+    ],
+    "it": [
+        "Which events or requests can arrive twice or out of order, and what should the app do then?",
+        "Which scheduled jobs run on your systems, and what must the app do when one fails or runs twice?",
+    ],
+    "other": [
+        "Which scheduled or recurring jobs must the app run, and what exactly should it do in each?",
+        "Which numbers limit what the app may do on its own: amounts, counts, days?",
+        "Which requests must always go to a person, and the app must never decide alone?",
+    ],
+}
+
 
 import re
 
@@ -148,13 +176,17 @@ def questions_for(person: dict) -> list[str]:
     role = f"{person.get('role', '')} {person.get('display_name', '')}".lower()
     words = set(role.replace("-", " ").replace("·", " ").split())
     qs: list[str] = [str(q) for q in (person.get("suggested_questions") or [])]
-    matched = False
-    for group, keys in ROLE_WORDS.items():
-        if any(k in words or (len(k) > 3 and k in role) for k in keys):
-            qs += BANK[group]
-            matched = True
+    matched = [g for g, keys in ROLE_WORDS.items()
+               if any(k in words or (len(k) > 3 and k in role) for k in keys)]
+    extra = [q for g in matched or ["other"] for q in ANY_BUSINESS[g]]
+    # The most important any-business question goes right after the person's own
+    # suggested questions: round 1 stops at its budget, and the end of a list is cut first.
+    qs += extra[:1]
+    for g in matched:
+        qs += BANK[g]
     if not matched:
         qs += GENERIC
+    qs += extra[1:]
     seen: set[str] = set()
     out = []
     for q in qs:
