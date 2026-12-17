@@ -36,7 +36,8 @@ filled only from the Friday run's own records. A claim with no file is not made.
 8. **Blue-green runs both versions inside one program,** not one process each (8 GB laptop; one shared receipt store). A crash of the program stops both.
 9. **Health checks are a few known cases,** not the full hidden checks.
 10. **Free model tier:** models are often busy (503) in the evening; 3.8 Flash allows 20 calls a day. When the daily limit resets is not verified.
-11. **No sandbox submission:** the program team said on 17 Dec that no sandbox is provided this week.
+11. **No separate coding harness:** the stages call the Gemini API directly (`harness: gemini-api` in the ledger); no coding-harness CLI (such as an agent tool that edits files itself) is routed to.
+12. **No sandbox submission:** the program team said on 17 Dec that no sandbox is provided this week.
 
 ## Note to a client: what you would need to trust it
 
