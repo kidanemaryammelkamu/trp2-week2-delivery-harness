@@ -24,6 +24,7 @@ async def fake_sleep(s):
 
 
 world_mod.asyncio.sleep = fake_sleep  # only this test process
+world_mod._jitter = lambda w: w  # fixed waits so the counts below are exact
 world_mod.time.monotonic = lambda: CLOCK["now"]
 
 

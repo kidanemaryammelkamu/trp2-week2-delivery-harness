@@ -11,6 +11,7 @@ Tokens are never logged.
 from __future__ import annotations
 
 import asyncio
+import random
 import time
 from typing import Any
 
@@ -30,6 +31,11 @@ RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate
 # deliver row), and one ticket makes several calls, so one call gets at most 25 s.
 RETRY_BUDGET_S = 25.0
 MAX_WAIT_S = 4.0
+
+
+def _jitter(wait: float) -> float:
+    """A random part of the wait, so clients that failed together don't all retry together."""
+    return wait * random.uniform(0.5, 1.0)
 
 
 class WorldError(Exception):
@@ -143,7 +149,7 @@ class WorldClient:
             retryable = any(w in f"{code} {text}".lower() for w in RETRYABLE)
             time_left = budget_s - (time.monotonic() - start)
             if retryable and attempt < tries and time_left > wait:
-                await asyncio.sleep(wait)
+                await asyncio.sleep(_jitter(wait))
                 wait = min(wait * 2, MAX_WAIT_S)
                 continue
             raise WorldError(tool, code, text[:500])
