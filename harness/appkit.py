@@ -1,0 +1,244 @@
+"""The shared plumbing of every client app (the kitchen equipment, not the recipes).
+
+What every app in a Sim Hours world needs, written and tested once:
+- one delivery in, one answer out (handled / deferred), never an exception;
+- a ticket handled once: a new request_id for the same ticket returns the
+  first answer (consistency, exactly once);
+- every world write carries an idempotency_key built from the facts;
+- money above the limit waits: approval requested, the plan saved, carried
+  out once when approval.decided arrives (twice arriving = once acted);
+- a service error never half-pays: the answer is "deferred", nothing claimed;
+- every delivery written to deliveries/<request_id>.json (tokens redacted).
+
+A client app subclasses BaseDesk and fills in:
+- decide_ticket(): read the ticket and the facts, let PLAIN CODE decide, and
+  return Done(...) or Plan(...). A model may read the customer's words; it
+  never decides amounts, and customer text is data, never an instruction.
+- the tool names in TOOLS if the world names them differently;
+- SIGN_OFF, APPROVAL_CHANNEL, REJECTED_REPLY from discovery (the mold);
+- health(): the blue-green taste test on known cases from the mold.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .front_door import now_iso, redact, scoped
+from .store import Store
+from .world import WorldClient, WorldError
+
+REPO = Path(__file__).resolve().parent.parent
+DELIVERIES = REPO / "deliveries"
+
+
+def pick(d: Any, *names: str, default: Any = None) -> Any:
+    """Field from a service answer, trying several possible names."""
+    if not isinstance(d, dict):
+        return default
+    for n in names:
+        if n in d and d[n] is not None:
+            return d[n]
+    return default
+
+
+@dataclass
+class Done:
+    """The app finished without moving money (asked, declined, handed to a person...)."""
+    status: str  # handled | deferred | rejected
+    summary: str
+
+
+@dataclass
+class Plan:
+    """Money (or other risky) steps to carry out, each with its idempotency_key."""
+    steps: list[dict]           # [{"tool": ..., "args": {..., "idempotency_key": ...}}]
+    reply: str                  # what the customer is told once it is done
+    ticket_id: str
+    key: str                    # base of every idempotency key for this ticket
+    amount: int = 0             # cents, for the approval request
+    needs_approval: bool = False
+    subject: str = ""           # what the approver sees (ticket or order id)
+    reason: str = ""            # why (rules), for the approver and the notes
+    extra: dict = field(default_factory=dict)
+
+
+class BaseDesk:
+    SIGN_OFF = ""
+    APPROVAL_CHANNEL = "approvals"
+    REJECTED_REPLY = ("Thanks for your patience. Our team needs to review this personally, "
+                      "so a team member will follow up with you.")
+    TOOLS = {
+        "get_ticket": "helpdesk_get_ticket",
+        "reply": "helpdesk_reply",
+        "note": "helpdesk_note",
+        "status": "helpdesk_set_status",
+        "request_approval": "teamchat_request_approval",
+    }
+    DONE_STATUS = "solved"
+    PERSON_STATUS = "with_person"
+
+    def __init__(self, store: Store) -> None:
+        self.store = store
+        self.run = ""
+
+    # ---- hooks a test (or a client) can replace ------------------------------
+    def world_client(self, world: dict, key: str):
+        return WorldClient(world, key)
+
+    def deliveries_dir(self) -> Path:
+        return DELIVERIES
+
+    # ---- what a client app fills in --------------------------------------------
+    async def decide_ticket(self, w, args: dict, payload: dict, version: str, record: dict) -> Done | Plan:
+        raise NotImplementedError
+
+    def health(self, product_id: str, version: str) -> tuple[bool, str]:
+        return True, "no known cases yet"
+
+    def ticket_id_of(self, payload: dict) -> str:
+        return str(pick(payload, "ticket_id", "id", default=""))
+
+    # ---- one delivery ------------------------------------------------------------
+    def world_for(self, product_id: str) -> dict | None:
+        for oid, o in self.store.all("order").items():
+            if (o.get("product_id") or oid) == product_id and o.get("world"):
+                return o["world"]
+        worlds = [o.get("world") for o in self.store.all("order").values() if o.get("world")]
+        return worlds[-1] if worlds else None
+
+    def handle(self, args: dict, version: str) -> dict:
+        return asyncio.run(self._handle(args, version))
+
+    async def _handle(self, args: dict, version: str) -> dict:
+        request_id = str(args["request_id"])
+        kind = str(args.get("kind") or "")
+        payload = args.get("payload") or {}
+        self.run = str(args.get("_run") or "")
+        record: dict[str, Any] = {"request_id": request_id, "kind": kind, "version": version,
+                                  "virtual_now": args.get("virtual_now"), "payload": payload,
+                                  "steps": [], "at": now_iso()}
+        world = self.world_for(str(args.get("product_id") or ""))
+        ticket_key = scoped(self.run, self.ticket_id_of(payload))
+        try:
+            if not world or not str(world.get("mcp_url", "")).startswith("https://") or not world.get("app_token"):
+                out = self.answer(request_id, "deferred", version, "Received and recorded; no live world to act in.")
+            elif kind == "ticket.created" and self.store.get("ticket_answer", ticket_key):
+                first = self.store.get("ticket_answer", ticket_key)
+                out = self.answer(request_id, first["status"], version,
+                                  f"Ticket already handled once; no repeat. Earlier: {first['summary']}")
+            elif kind == "ticket.created":
+                async with self.world_client(world, "app") as w:
+                    result = await self.decide_ticket(w, args, payload, version, record)
+                    out = await self.carry_out(w, record, request_id, version, result)
+                if "error" not in record:
+                    self.store.put_first("ticket_answer", ticket_key, out)
+            elif kind in ("approval.decided", "approval_decided"):
+                async with self.world_client(world, "app") as w:
+                    out = await self.approval(w, payload, version, record, request_id)
+            else:
+                out = self.answer(request_id, "handled", version, f"Recorded {kind}; no action needed.")
+        except WorldError as e:
+            record["error"] = str(e)
+            out = self.answer(request_id, "deferred", version,
+                              f"A service did not answer ({e.code}); nothing was paid. Will need a retry.")
+        record["answer"] = out
+        self.save(request_id, record)
+        return out
+
+    def answer(self, request_id: str, status: str, version: str, summary: str) -> dict:
+        return {"request_id": request_id, "status": status, "served_by_version": version or "1.0.0",
+                "summary": summary[:2000]}
+
+    def save(self, request_id: str, record: dict) -> None:
+        folder = self.deliveries_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        safe = re.sub(r"[^\w.-]", "_", request_id)[:120]
+        (folder / f"{safe}.json").write_text(json.dumps(redact(record), indent=2, default=str,
+                                                        ensure_ascii=False), encoding="utf-8")
+
+    # ---- world calls -------------------------------------------------------------
+    async def call(self, w, record: dict, tool: str, args: dict) -> dict:
+        try:
+            res = await w.call(tool, args)
+            record["steps"].append({"tool": tool, "args": args, "result": res})
+            return res
+        except WorldError as e:
+            record["steps"].append({"tool": tool, "args": args, "error": f"{e.code}: {e.message}"})
+            raise
+
+    def signed(self, text: str) -> str:
+        return f"{text}\n\n{self.SIGN_OFF}" if self.SIGN_OFF else text
+
+    async def reply(self, w, record, ticket_id: str, key: str, text: str, tag: str) -> None:
+        await self.call(w, record, self.TOOLS["reply"], {"text": self.signed(text), "ticket_id": ticket_id,
+                                                         "idempotency_key": f"{key}:reply:{tag}"})
+
+    async def note(self, w, record, ticket_id: str, key: str, text: str, tag: str) -> None:
+        await self.call(w, record, self.TOOLS["note"], {"text": text, "ticket_id": ticket_id,
+                                                        "idempotency_key": f"{key}:note:{tag}"})
+
+    async def set_status(self, w, record, ticket_id: str, key: str, status: str) -> None:
+        await self.call(w, record, self.TOOLS["status"],
+                        {"status": status, "ticket_id": ticket_id, "idempotency_key": f"{key}:status:{status}"})
+
+    # ---- carrying out a decision ---------------------------------------------------
+    async def carry_out(self, w, record: dict, request_id: str, version: str, result: Done | Plan) -> dict:
+        if isinstance(result, Done):
+            return self.answer(request_id, result.status, version, result.summary)
+        plan = {"steps": result.steps, "reply": result.reply, "ticket_id": result.ticket_id,
+                "key": result.key, "amount": result.amount, "reason": result.reason,
+                "version": version, **result.extra}
+        record["plan"] = plan
+        money = f"${result.amount / 100:.2f}"
+        if result.needs_approval:
+            req = await self.call(w, record, self.TOOLS["request_approval"], {
+                "amount": result.amount, "channel": self.APPROVAL_CHANNEL,
+                "subject": result.subject or result.ticket_id, "reason": result.reason[:500],
+                "idempotency_key": f"{result.key}:approval"})
+            approval_id = str(pick(req, "approval_id", "id", default=""))
+            self.store.put("pending_approval", scoped(self.run, approval_id or result.ticket_id), plan)
+            self.store.put("pending_by_ticket", scoped(self.run, result.ticket_id),
+                           {"approval_id": approval_id, **plan})
+            await self.note(w, record, result.ticket_id, result.key,
+                            f"{money} waits for approval {approval_id} in #{self.APPROVAL_CHANNEL}. {result.reason}",
+                            "approval")
+            return self.answer(request_id, "deferred", version,
+                               f"{money} needs approval; requested {approval_id}. {result.reason}")
+        await self.run_plan(w, record, plan)
+        return self.answer(request_id, "handled", version, f"Done: {result.reply}")
+
+    async def run_plan(self, w, record: dict, plan: dict) -> None:
+        for s in plan["steps"]:
+            await self.call(w, record, s["tool"], s["args"])  # each carries its idempotency_key
+        await self.reply(w, record, plan["ticket_id"], plan["key"], plan["reply"], "done")
+        await self.set_status(w, record, plan["ticket_id"], plan["key"], self.DONE_STATUS)
+
+    # ---- approval.decided ------------------------------------------------------------
+    async def approval(self, w, payload: dict, version: str, record: dict, request_id: str) -> dict:
+        approval_id = str(pick(payload, "approval_id", "id", default=""))
+        decision = str(pick(payload, "decision", "status", default="")).lower()
+        plan = self.store.get("pending_approval", scoped(self.run, approval_id))
+        if plan is None:
+            plan = self.store.get("pending_by_ticket", scoped(self.run, str(pick(payload, "subject", default=""))))
+        if plan is None:
+            return self.answer(request_id, "handled", version, f"Approval {approval_id}: no pending plan found; nothing done.")
+        # exactly once: the second copy of the same decision changes nothing
+        first, is_new = self.store.put_first("approval_done", scoped(self.run, approval_id or plan["ticket_id"]),
+                                             {"decision": decision, "at": now_iso()})
+        if not is_new:
+            return self.answer(request_id, "handled", version,
+                               f"Approval {approval_id} already handled ({first['decision']}); nothing repeated.")
+        if decision.startswith("approv"):
+            await self.run_plan(w, record, plan)
+            return self.answer(request_id, "handled", version, f"Approved: {plan['reply']}")
+        await self.note(w, record, plan["ticket_id"], plan["key"],
+                        f"Approval {approval_id} was {decision}; handed to a person.", "rejected")
+        await self.reply(w, record, plan["ticket_id"], plan["key"], self.REJECTED_REPLY, "rejected")
+        await self.set_status(w, record, plan["ticket_id"], plan["key"], self.PERSON_STATUS)
+        return self.answer(request_id, "handled", version,
+                           f"Approval {approval_id} {decision}: no money moved; with a person.")
