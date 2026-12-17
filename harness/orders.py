@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import pipeline
+from . import release as release_mod
 from .apps import app_key
 from .discovery import follow_ups, questions_for
 from .front_door import FrontDoor, now_iso, redact
@@ -33,6 +34,8 @@ CONVERSATIONS = REPO / "conversations"
 STATE = REPO / "state"
 RELEASE_MARGIN_S = 15 * 60  # auto-release this long before world.expires_at
 HOLD_POLL_S = 5.0
+RELEASE_NOTE = ("Honest note: the agent stages and the gate ran first (see the ledger); this live app "
+                "was finished by a person with an AI coding assistant, from the mold, during the release hold.")
 
 FIRST_VERSION = "1.0.0"
 MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
@@ -183,15 +186,19 @@ class OrderWorker:
 
             # 4. Ring the bell: tell Sim Hours the app is ready.
             self.door.set_state(order_id, "deploying", "release", "Releasing.", version)
+            # The release commit must be in the PRODUCT repo (Final brief, Build and traceability).
+            rel = await asyncio.to_thread(release_mod.commit_release, order.get("client_name") or "",
+                                          version, str(order.get("run_id") or order_id), RELEASE_NOTE)
             release = {
                 "product_id": product_id,
                 "version": version,
-                "commit_sha": commit_sha(),
-                "notes": "Served over relay by kidan-delivery-harness.",
+                "commit_sha": rel["commit"],
+                "notes": f"Served over relay by kidan-delivery-harness. Commit in {rel['commit_repo']}.",
                 # Over relay: no webhook_url and no endpoints (contract guide).
             }
             res = await w.call("mark_build_complete", {"order_id": order_id, "release": release})
-            self._save(order_id, "release.json", {"release": release, "answer": res, "at": now_iso()})
+            self._save(order_id, "release.json", {"release": release, "commit_repo": rel["commit_repo"],
+                                                  "commit_detail": rel["detail"], "answer": res, "at": now_iso()})
             self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
             log(f"order {order_id}: mark_build_complete -> {res}")
 
@@ -313,9 +320,14 @@ class OrderWorker:
 
         if is_real_world(world):
             async with WorldClient(world, "factory") as w:
+                rel = await asyncio.to_thread(release_mod.commit_release, self.door.client_of(product_id) or "",
+                                              new, str(order.get("run_id") or order_id), RELEASE_NOTE)
                 res = await w.call("report_change_live", {
-                    "order_id": order_id, "version": new, "commit_sha": commit_sha(),
+                    "order_id": order_id, "version": new, "commit_sha": rel["commit"],
                 })
-                self._save(order_id, "change_live.json", {"version": new, "answer": res, "at": now_iso()})
+                self._save(order_id, "change_live.json", {"version": new, "commit_sha": rel["commit"],
+                                                          "commit_repo": rel["commit_repo"],
+                                                          "commit_detail": rel["detail"],
+                                                          "answer": res, "at": now_iso()})
                 log(f"order {order_id}: report_change_live -> {res}")
         self.door.set_state(order_id, "live", "live", f"Change live as {new}.", new)

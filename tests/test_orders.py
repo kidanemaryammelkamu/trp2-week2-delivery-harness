@@ -47,11 +47,23 @@ class FakePipeline:
         return {"run_id": run_id, "steps": [{"step": "mold", "ok": True}]}
 
 
+class FakeRelease:
+    """Stands in for committing the live app to the product repo: no GitHub."""
+    calls: list = []
+
+    @staticmethod
+    def commit_release(client, version, run_id, note=""):
+        FakeRelease.calls.append((client, version))
+        return {"commit": f"prod{version}", "commit_repo": "product:fake", "detail": "fake"}
+
+
 def setup(release=True):
     tmp = Path(tempfile.mkdtemp())
     orders.CONVERSATIONS = tmp / "conversations"
     orders.WorldClient = FakeWorld
     orders.pipeline = FakePipeline
+    orders.release_mod = FakeRelease
+    FakeRelease.calls.clear()
     orders.STATE = tmp / "state"
     orders.STATE.mkdir()
     import harness.relay as relay
@@ -80,6 +92,7 @@ def test_new_order_goes_live_and_rings_the_bell():
     assert tools[-1] == "mark_build_complete"
     release = CALLS[-1][1]["release"]
     assert release["product_id"] == "p1" and release["version"] == "1.0.0"
+    assert release["commit_sha"] == "prod1.0.0"  # the product repo's commit, not the harness's
     assert "webhook_url" not in release  # relay: no webhook_url
     assert door.order_status({"order_id": "o1"}) == {
         "state": "live", "stage": "live", "note": "Version 1.0.0 is live.", "release": "1.0.0"}
@@ -105,6 +118,7 @@ def test_change_order_switches_version_and_reports():
     asyncio.run(worker.run_change("c1", door.store.get("order", "c1")))
     assert worker.live_version("p1") == "1.1.0"
     assert CALLS[-1][0] == "report_change_live" and CALLS[-1][1]["order_id"] == "c1"
+    assert CALLS[-1][1]["commit_sha"] == "prod1.1.0"
     d = door.deliver({"request_id": "r9", "product_id": "p1"})
     assert d["served_by_version"] == "1.1.0"
     shutil.rmtree(tmp, ignore_errors=True)
