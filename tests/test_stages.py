@@ -138,6 +138,24 @@ def test_same_model_is_paced_to_its_per_minute_limit():
         assert waits and 11 < waits[0] <= 12  # 5 per minute -> 12 s apart
 
 
+def test_interface_always_has_action_amount_and_rules():
+    i = stages.normalise_interface({"output_fields": {"decision": "x"}, "examples": [{"bad": 1}]})
+    assert {"action", "amount_cents", "rules", "decision"} <= set(i["output_fields"])
+    assert i["examples"] == [] and i["function"] == "decide"
+
+
+def test_plan_rules_become_known_rule_ids():
+    mold = {"rules": [{"id": "R2"}, {"id": "R11"}]}
+    p = stages.normalise_plan({"files": [{"path": "app/policy.py",
+                                          "rules": ["Must handle R11 first", "Implement R2 and R99"]}]}, mold)
+    assert p["files"][0]["rules"] == ["R2", "R11"]
+
+
+def test_plan_always_includes_policy_file():
+    p = stages.normalise_plan({"files": [{"path": "app/utils.py", "rules": []}]}, {"rules": [{"id": "R1"}]})
+    assert p["files"][0]["path"] == "app/policy.py"
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

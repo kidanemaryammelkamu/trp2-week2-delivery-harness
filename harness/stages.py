@@ -171,12 +171,57 @@ ANALYSE_SYS = (
     "You are the analyse stage of a software factory. Read the product mold (JSON) and define the app's "
     "decision interface. Reply with JSON: {\"function\": \"decide\", \"input_fields\": {name: description}, "
     "\"output_fields\": {name: description}, \"requirements\": [{\"id\": str, \"rule\": str, \"text\": str}], "
-    "\"examples\": [{\"input\": {...}, \"output\": {...}, \"rule\": str}]}. Money is in integer cents. "
+    "\"examples\": [{\"input\": {...}, \"output\": {...}, \"rule\": str}]}. "
+    "Input fields are simple facts already read from the ticket and the order: integers, booleans or short "
+    "enum strings (for example days_since_delivery, paid_cents, already_refunded_cents, reason, unused). "
+    "Never a raw customer message. Money is always integer cents. "
+    "The output always has action, amount_cents (integer, 0 if no money moves) and rules (list of rule ids "
+    "such as \"R2\"). Give at least one example per rule in the mold, using the mold's own numbers. "
     "Use only rules and defaults written in the mold; never invent numbers."
 )
+
+# The harness owns the plate shape: whatever the model proposes, these fields exist.
+BASE_OUTPUT = {
+    "action": "what to do, e.g. refund, credit, exchange, replacement, decline, ask_customer, hand_to_person, "
+              "wait_for_approval",
+    "amount_cents": "integer cents of money moved; 0 if none",
+    "rules": "list of rule ids the decision rests on, e.g. [\"R1\", \"R5\"]",
+}
+RULE_ID = __import__("re").compile(r"\bR\d+\b")
+
+
+def normalise_interface(interface: dict) -> dict:
+    """Force the shared shape the builders and the examiner both rely on."""
+    out = dict(interface or {})
+    out["function"] = "decide"
+    out["output_fields"] = {**BASE_OUTPUT, **(out.get("output_fields") or {})}
+    out["input_fields"] = out.get("input_fields") or {}
+    good = []
+    for e in out.get("examples") or []:
+        if isinstance(e, dict) and isinstance(e.get("input"), dict) and isinstance(e.get("output"), dict):
+            good.append(e)
+    out["examples"] = good
+    out["requirements"] = out.get("requirements") or []
+    return out
+
+
+def normalise_plan(file_plan: dict, mold: dict) -> dict:
+    """Plan rules become rule ids, so commits can link the rule issues."""
+    known = [r["id"] for r in mold.get("rules", [])]
+    files = []
+    for f in (file_plan or {}).get("files", [])[:3]:
+        if not isinstance(f, dict) or not f.get("path"):
+            continue
+        ids = sorted({i for text in f.get("rules", []) for i in RULE_ID.findall(str(text)) if i in known},
+                     key=lambda x: int(x[1:]))
+        files.append({**f, "rules": ids})
+    if not any(f["path"] == "app/policy.py" for f in files):
+        files.insert(0, {"path": "app/policy.py", "purpose": "decide(case)", "rules": known})
+    return {"files": files}
 PLAN_SYS = (
     "You are the plan stage. Given the interface and requirements, list the Python files to write. Reply JSON: "
-    "{\"files\": [{\"path\": str, \"purpose\": str, \"rules\": [str]}]}. Keep it to at most 3 files under app/. "
+    "{\"files\": [{\"path\": str, \"purpose\": str, \"rules\": [rule ids like \"R2\"]}]}. "
+    "Keep it to at most 3 files under app/. "
     "app/policy.py must define decide(case: dict) -> dict exactly as the interface says."
 )
 IMPLEMENT_SYS = (
@@ -189,12 +234,12 @@ IMPLEMENT_SYS = (
 def analyse(run: Run, mold: dict, issue: int | None) -> dict:
     slim = {k: mold[k] for k in ("client", "request", "success", "rules", "facts", "defaults") if k in mold}
     out, _ = run.ask("analyse", ANALYSE_SYS, json.dumps(slim, ensure_ascii=False), issue, [])
-    return out
+    return normalise_interface(out)
 
 
-def plan(run: Run, interface: dict, issue: int | None) -> dict:
+def plan(run: Run, interface: dict, issue: int | None, mold: dict | None = None) -> dict:
     out, _ = run.ask("plan", PLAN_SYS, json.dumps(interface, ensure_ascii=False), issue, [])
-    return out
+    return normalise_plan(out, mold or {})
 
 
 def implement(run: Run, interface: dict, file_plan: dict, mold: dict, issue: int | None) -> tuple[dict[str, str], list[dict]]:
@@ -252,7 +297,7 @@ def build(run: Run, mold: dict, product_dir: Path, issues: dict[str, int],
     from harness.product_repo import commit_message
     main_issue = issues.get("mold")
     interface = analyse(run, mold, main_issue)
-    file_plan = plan(run, interface, main_issue)
+    file_plan = plan(run, interface, main_issue, mold)
     files, impl_entries = implement(run, interface, file_plan, mold, main_issue)
     files["INTERFACE.json"] = json.dumps(interface, indent=2, ensure_ascii=False) + "\n"
     files["PLAN.json"] = json.dumps(file_plan, indent=2, ensure_ascii=False) + "\n"
