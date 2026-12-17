@@ -61,6 +61,50 @@ def test_examiner_uses_gemma_first_and_sees_no_builder_examples():
         assert entry["model"] not in stages.BUILDER_MODELS
 
 
+MOLD = {"client": "Shop", "rules": [
+    {"id": "R2", "title": "Late returns", "text": "Unused items returned on day 31 to day 60 get store credit."},
+    {"id": "R10", "title": "Approval", "text": "Any single refund above $250 waits for approval. An $8 label fee."},
+    {"id": "R11", "title": "Person", "text": "More than 3 returns by the same customer in the last 90 days."},
+]}
+
+
+def test_limits_are_read_from_the_mold_and_lookback_periods_skipped():
+    lims = {(l["kind"], l["value"]) for l in gate.limits_from_mold(MOLD)}
+    assert lims == {("days", 31), ("days", 60), ("cents", 25000), ("count", 3)}  # not 90 days, not the $8 fee
+
+
+def test_boundary_coverage_counts_checks_on_each_side():
+    lims = gate.limits_from_mold(MOLD)
+    checks = [{"input": {"days": 30}, "expect": {}}, {"input": {"days": 31}, "expect": {}},
+              {"input": {"days": 60}, "expect": {}},  # 60 alone is not enough
+              {"input": {"customer_returns_last_90_days": 3}, "expect": {}},
+              {"input": {"customer_returns_last_90_days": 4}, "expect": {}}]
+    cov = gate.boundary_coverage(checks, lims)
+    assert {(l["kind"], l["value"]) for l in cov["covered"]} == {("days", 31), ("count", 3)}
+    assert {(l["kind"], l["value"]) for l in cov["missing"]} == {("days", 60), ("cents", 25000)}
+
+
+def test_examiner_is_asked_once_more_for_uncovered_limits():
+    with tempfile.TemporaryDirectory() as t:
+        first = {"checks": [{"rule": "R2", "input": {"days": 13, "paid_cents": 18000},
+                             "expect": {"action": "refund", "amount_cents": 17200}}]}
+        more = {"checks": [{"rule": "R2", "input": {"days": d, "paid_cents": 10000},
+                            "expect": {"action": "credit"}} for d in (30, 31, 60, 61)]}
+        replies = [first, more]
+        prompts = []
+
+        def call(model, system, user):
+            prompts.append(user)
+            return json.dumps(replies[len(prompts) - 1]), 10, 10
+        run = stages.Run(run_id="r1", product="shop", caller=call, ledger=Path(t) / "l.jsonl",
+                         sleep=lambda s: None)
+        mold = {"client": "Shop", "rules": MOLD["rules"][:1]}
+        checks, entry = gate.examine(run, mold, INTERFACE, None)
+        assert len(prompts) == 2 and "write_checks_only_for" in json.loads(prompts[1])
+        assert len(checks) == 5 and len({c["id"] for c in checks}) == 5
+        assert len(entry["boundary_coverage"]["covered"]) == 2
+
+
 def test_gate_releases_good_code_and_runs_money_checks_three_times():
     with tempfile.TemporaryDirectory() as t:
         d = product(t, GOOD_POLICY)

@@ -77,12 +77,99 @@ def normalise_checks(raw: dict, interface: dict) -> list[dict]:
     return out
 
 
+LIMIT_WORDS = r"(?:above|over|more than|less than|under|below|up to|at most|at least|exceeds?|limit of)"
+
+
+def limits_from_mold(mold: dict) -> list[dict]:
+    """Every limit written in the mold's rules: days, money limits, counts.
+
+    17 Dec mutation test: only 2 of 11 planted bugs were caught, and every
+    boundary bug was missed, because no check sat exactly on a limit. These
+    limits are what the checks must sit on, one on each side.
+    """
+    found: dict[tuple, dict] = {}
+    for r in mold.get("rules", []):
+        text = f"{r.get('title', '')}. {r.get('text', '')}"
+        for m in re.finditer(r"\bday (\d+)\b|\b(\d+) days?\b|\b(\d+) years?\b", text, re.I):
+            if re.search(r"(last|past|previous)\s*$", text[:m.start()], re.I):
+                continue  # "in the last 90 days" is a look-back period, not a limit
+            n = int(m.group(1) or m.group(2) or 0) or int(m.group(3)) * 365
+            found.setdefault(("days", n), {"kind": "days", "value": n, "rule": r.get("id")})
+        for m in re.finditer(LIMIT_WORDS + r"\s+\$(\d+(?:\.\d{2})?)", text, re.I):
+            n = int(round(float(m.group(1)) * 100))
+            found.setdefault(("cents", n), {"kind": "cents", "value": n, "rule": r.get("id")})
+        for m in re.finditer(LIMIT_WORDS + r"\s+(\d+)\b(?!\s*(?:days?|years?|%))", text, re.I):
+            n = int(m.group(1))
+            found.setdefault(("count", n), {"kind": "count", "value": n, "rule": r.get("id")})
+    return list(found.values())
+
+
+def boundary_coverage(checks: list[dict], limits: list[dict]) -> dict:
+    """Which limits have a check ON the limit and one just past it."""
+    day_vals, count_vals, amounts = set(), set(), set()
+    for c in checks:
+        for k, v in (c.get("input") or {}).items():
+            if isinstance(v, bool) or not isinstance(v, int):
+                continue
+            name = k.lower()
+            is_count = any(w in name for w in ("count", "returns", "number", "qty", "quantity"))
+            if "day" in name and not is_count:
+                day_vals.add(v)
+            elif "cent" not in name:
+                count_vals.add(v)
+        a = (c.get("expect") or {}).get("amount_cents")
+        if isinstance(a, int):
+            amounts.add(a)
+    covered, missing = [], []
+    for lim in limits:
+        n = lim["value"]
+        if lim["kind"] == "days":
+            ok = n in day_vals and (n - 1 in day_vals or n + 1 in day_vals)
+        elif lim["kind"] == "count":
+            ok = n in count_vals and n + 1 in count_vals
+        else:
+            ok = n in amounts and any(n < a <= n + 1000 for a in amounts)
+        (covered if ok else missing).append(lim)
+    return {"limits": len(limits), "covered": covered, "missing": missing}
+
+
+def describe_limit(lim: dict) -> str:
+    n = lim["value"]
+    if lim["kind"] == "days":
+        return f"{lim['rule']}: day {n}, and the day next to it across the limit (day {n - 1} or day {n + 1})"
+    if lim["kind"] == "count":
+        return f"{lim['rule']}: count exactly {n} and {n + 1}"
+    return f"{lim['rule']}: amount exactly {n} cents and just above (e.g. {n + 100} cents)"
+
+
 def examine(run: stages.Run, mold: dict, interface: dict, issue: int | None) -> tuple[list[dict], dict]:
     slim = {"client": mold.get("client"), "rules": mold.get("rules", []), "defaults": mold.get("defaults", []),
             "facts": mold.get("facts", []),
             "input_fields": interface.get("input_fields", {}), "output_fields": interface.get("output_fields", {})}
+    limits = limits_from_mold(mold)
+    if limits:
+        slim["limits_needing_two_checks_each"] = [describe_limit(l) for l in limits]
     raw, entry = run.ask("examine", EXAMINE_SYS, json.dumps(slim, ensure_ascii=False), issue, [])
-    return normalise_checks(raw, interface), entry
+    checks = normalise_checks(raw, interface)
+
+    # Count, do not trust: if limits are still uncovered, ask ONCE more for only those.
+    cov = boundary_coverage(checks, limits)
+    if cov["missing"] and checks:
+        ask = {**slim, "existing_check_ids": [c["id"] for c in checks],
+               "write_checks_only_for": [describe_limit(l) for l in cov["missing"]]}
+        try:
+            more_raw, _ = run.ask("examine", EXAMINE_SYS + " Write checks ONLY for the limits in "
+                                  "write_checks_only_for; use new ids.", json.dumps(ask, ensure_ascii=False),
+                                  issue, [entry])
+            seen = {c["id"] for c in checks}
+            for i, c in enumerate(normalise_checks(more_raw, interface), start=1):
+                c["id"] = c["id"] if c["id"] not in seen else f"B{i}"
+                seen.add(c["id"])
+                checks.append(c)
+        except Exception as e:  # budget or busy: keep the first checks, record the gap
+            entry = {**entry, "boundary_followup": f"not done: {type(e).__name__}: {e}"[:200]}
+    entry = {**entry, "boundary_coverage": boundary_coverage(checks, limits)}
+    return checks, entry
 
 
 RUNNER = r"""
@@ -177,7 +264,8 @@ def mutation_test(product_dir: Path, checks: list[dict]) -> dict:
 # ---------- the gate ----------
 
 def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit: str | None,
-         checks: list[dict], examiner_model: str | None, issue: int | None) -> dict:
+         checks: list[dict], examiner_model: str | None, issue: int | None,
+         boundary: dict | None = None) -> dict:
     started = time.monotonic()
     results = run_checks(product_dir, checks)
     baseline_ok = [r for r in results if r["passed"]]
@@ -194,7 +282,7 @@ def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit:
         "product": product, "version": version, "commit": commit, "run_id": run.run_id,
         "examiner_model": examiner_model, "examiner_is_not_a_builder_model": independent,
         "money_runs": MONEY_RUNS, "passed": passed, "total": len(checks), "released": released,
-        "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
+        "boundary_coverage": boundary, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
     (out_dir / "mutations.json").write_text(json.dumps(mutation, indent=2, ensure_ascii=False), encoding="utf-8")
     run.write({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": run.run_id, "product": product,
                "stage": "gate", "harness": "plain-python", "model": None, "issue": issue,
@@ -220,7 +308,10 @@ def main(order_dir: Path, run_id: str, max_calls: int = 4) -> dict:
                             capture_output=True, text=True).stdout.strip() or None
     run = stages.Run(run_id=run_id, product=product, budget=max_calls)
     checks, entry = examine(run, m, interface, None)
-    out = gate(run, product_dir, product, m["mold_version"], commit, checks, entry.get("model"), None)
+    out = gate(run, product_dir, product, m["mold_version"], commit, checks, entry.get("model"), None,
+               entry.get("boundary_coverage"))
+    cov = entry.get("boundary_coverage") or {}
+    out["boundary_limits_covered"] = f"{len(cov.get('covered', []))}/{cov.get('limits', 0)}"
     out["examiner_model"] = entry.get("model")
     out["model_calls"] = run.calls
     return out
