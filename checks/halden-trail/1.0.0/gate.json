@@ -1,0 +1,176 @@
+{
+  "product": "halden-trail",
+  "version": "1.0.0",
+  "commit": "abe6fc9e31a05b3ecb70d2e455261107355ff755",
+  "run_id": "local-20261217-gate1",
+  "examiner_model": "gemini-3.5-flash-lite",
+  "examiner_is_not_a_builder_model": true,
+  "money_runs": 3,
+  "passed": 7,
+  "total": 12,
+  "released": false,
+  "results": [
+    {
+      "id": "C1",
+      "rule": "R2",
+      "passed": true,
+      "runs": 3,
+      "got": {
+        "action": "store_credit",
+        "amount_cents": 9200,
+        "rules": [
+          "R2",
+          "R5",
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "rule": "R2",
+      "passed": true,
+      "runs": 1,
+      "got": {
+        "action": "reject",
+        "amount_cents": 0,
+        "rules": [
+          "R2"
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "rule": "R3",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "action": "exchange",
+        "amount_cents": 0,
+        "rules": [
+          "R3"
+        ]
+      }
+    },
+    {
+      "id": "C4",
+      "rule": "R3",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "action": "refund",
+        "amount_cents": 15000,
+        "rules": [
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C5",
+      "rule": "R4",
+      "passed": true,
+      "runs": 1,
+      "got": {
+        "action": "reject",
+        "amount_cents": 0,
+        "rules": [
+          "R4"
+        ]
+      }
+    },
+    {
+      "id": "C6",
+      "rule": "R5",
+      "passed": true,
+      "runs": 3,
+      "got": {
+        "action": "refund",
+        "amount_cents": 9200,
+        "rules": [
+          "R5",
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C7",
+      "rule": "R6",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "action": "refund",
+        "amount_cents": 2000,
+        "rules": [
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C8",
+      "rule": "R7",
+      "passed": true,
+      "runs": 3,
+      "got": {
+        "action": "refund",
+        "amount_cents": 7700,
+        "rules": [
+          "R7",
+          "R5",
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C9",
+      "rule": "R10",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "action": "request_approval",
+        "amount_cents": 30000,
+        "rules": [
+          "R10",
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C10",
+      "rule": "R10",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "action": "refund",
+        "amount_cents": 25000,
+        "rules": [
+          "R6"
+        ]
+      }
+    },
+    {
+      "id": "C11",
+      "rule": "R11",
+      "passed": true,
+      "runs": 1,
+      "got": {
+        "action": "hand_to_person",
+        "amount_cents": 0,
+        "rules": [
+          "R11"
+        ]
+      }
+    },
+    {
+      "id": "C12",
+      "rule": "R11",
+      "passed": true,
+      "runs": 1,
+      "got": {
+        "action": "hand_to_person",
+        "amount_cents": 0,
+        "rules": [
+          "R11"
+        ]
+      }
+    }
+  ]
+}

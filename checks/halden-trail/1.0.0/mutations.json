@@ -1,0 +1,103 @@
+{
+  "mutants": 11,
+  "caught": 2,
+  "results": [
+    {
+      "mutant": "M1",
+      "line": 4,
+      "original": "if case.get('injury_safety_incident') or case.get('legal_threat') or case.get('open_payment_dispute') or case.get('customer_returns_last_90_days', 0) > 3:",
+      "mutated": "if case.get('injury_safety_incident') or case.get('legal_threat') or case.get('open_payment_dispute') or case.get('customer_returns_last_90_days', 0) >= 3:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M2",
+      "line": 14,
+      "original": "if is_final_sale and not is_defective:",
+      "mutated": "if is_final_sale or not is_defective:",
+      "caught": true,
+      "caught_by": [
+        "C1",
+        "C2",
+        "C6",
+        "C8"
+      ]
+    },
+    {
+      "mutant": "M3",
+      "line": 22,
+      "original": "elif days > 60:",
+      "mutated": "elif days >= 60:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M4",
+      "line": 22,
+      "original": "elif days > 60:",
+      "mutated": "elif days > 61:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M5",
+      "line": 25,
+      "original": "amount = case.get('paid_cents', 0) - case.get('already_refunded_cents', 0)",
+      "mutated": "amount = case.get('paid_cents', 0) + case.get('already_refunded_cents', 0)",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M6",
+      "line": 33,
+      "original": "amount -= 800",
+      "mutated": "amount -= 801",
+      "caught": true,
+      "caught_by": [
+        "C1",
+        "C6",
+        "C8"
+      ]
+    },
+    {
+      "mutant": "M7",
+      "line": 35,
+      "original": "if amount < 0:",
+      "mutated": "if amount <= 0:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M8",
+      "line": 38,
+      "original": "if days > 30 and not is_defective:",
+      "mutated": "if days >= 30 and not is_defective:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M9",
+      "line": 38,
+      "original": "if days > 30 and not is_defective:",
+      "mutated": "if days > 31 and not is_defective:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M10",
+      "line": 49,
+      "original": "if amount > 25000:",
+      "mutated": "if amount >= 25000:",
+      "caught": false,
+      "caught_by": []
+    },
+    {
+      "mutant": "M11",
+      "line": 49,
+      "original": "if amount > 25000:",
+      "mutated": "if amount > 25001:",
+      "caught": false,
+      "caught_by": []
+    }
+  ]
+}
