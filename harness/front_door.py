@@ -54,6 +54,23 @@ def fingerprint(args: dict) -> str:
     return hashlib.sha256(json.dumps(core, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
+def registered_models() -> list[str]:
+    """Every model the stages may route to (harness/stages.py ROUTES), plus the app's reader model."""
+    from .stages import ROUTES
+
+    seen: list[str] = []
+    for route in ROUTES.values():
+        for m in route["models"]:
+            if m not in seen:
+                seen.append(m)
+    return seen
+
+
+def registered_harnesses() -> list[str]:
+    # The stages call the model API directly; no separate coding-harness CLI (CLAIMS.md, known gaps).
+    return ["gemini-api", "plain-python"]
+
+
 def now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
@@ -75,8 +92,8 @@ class FrontDoor:
             "contract_version": "1",
             "name": HARNESS_NAME,
             "version": HARNESS_VERSION,
-            "harnesses": [],  # TODO Phase 4: coding harnesses the stage loop routes to
-            "models": [],  # TODO Phase 3/4: models actually used
+            "harnesses": registered_harnesses(),
+            "models": registered_models(),
         }
 
     # ---- submit_order ---------------------------------------------------

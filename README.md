@@ -4,32 +4,47 @@ A delivery harness takes a client's request from a conversation to a running, ch
 
 It is the **Factory contract v1** front door for Sim Hours over the **Relay transport**: the harness connects out to Sim Hours, so my laptop needs no public address.
 
-## Status (16 Dec 2026)
+Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what I claim, the evidence, the known gaps) · [RESULTS.md](RESULTS.md) and [RELEASES.md](RELEASES.md) (generated from the records).
+
+## Status (18 Dec 2026, before the Friday run)
 
 | Part | State |
 |---|---|
-| Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop, dedupe by `order_id` / `request_id` / webhook id | built; contract check 9/9 |
-| Discovery (`view`, `ask_person` before `mark_build_complete`) | built (question bank by role, saved to `conversations/`) |
-| Halden Trail refund desk (interim) | built **by hand** inside the harness (`harness/halden/`), not yet by agents |
-| Change order while live (1.0.0 → 1.1.0, then `report_change_live`) | built (version switch in the same process) |
-| Mold, product repo + issues under the bot identity, stage loop with ledger, examiner + hidden checks + gate, mutation testing, real blue-green deploy | **not built yet** (planned before the Friday run) |
+| Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop; `deliver` reserves its receipt before working | built; contract check 9/9 on 18 Dec |
+| Discovery: up to 60 questions in two rounds (gaps re-asked), before `mark_build_complete` | built |
+| Mold: rules with sources, marked defaults with reasons, gaps | built |
+| Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail) |
+| Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail |
+| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; ran once on Halden Trail: **blocked** 1.0.0 (7/12) |
+| Blue-green: health check, switch, drain, rollback | built |
+| Release hold for a new client; SafeDesk (no money moves) until its app is released | built |
+| Shared app plumbing (`appkit.py`) and a starter app for a new client | built |
+| Halden Trail live app (interim) | written **by hand** with an AI coding assistant (`harness/halden/`), not by the agents (see CLAIMS.md) |
+| Friday client | `TODO_RUN` |
 
-### Halden Trail runs (Sim Hours, interim assignment)
+### Sim Hours runs
 
 | Run | Score | Evidence |
 |---|---|---|
-| Run 1 (15 Dec) | 61 | [runs/halden-run1/summary.md](runs/halden-run1/summary.md) |
-| Run 2 (16 Dec) | 92 (no-app baseline 46) | [runs/halden-run2/summary.md](runs/halden-run2/summary.md) |
+| Halden Trail run 1 (15 Dec) | 61 | [runs/halden-run1/summary.md](runs/halden-run1/summary.md) |
+| Halden Trail run 2 (16 Dec, submitted) | 92 (no-app baseline 46) | [runs/halden-run2/summary.md](runs/halden-run2/summary.md) |
+| Friday client | `TODO_RUN` | |
 
-Commit `29e122d` fixes the 3 tickets run 2 got wrong. It was made **after** run 2: no run has tested it yet.
+Commit `29e122d` fixes the 3 tickets run 2 got wrong. It was made **after** run 2.
 
-## How it works (short)
+## Registered coding harnesses and models
 
-1. **Front door** (`harness/front_door.py`, `harness/relay.py`): polls the Relay inbox, answers the four contract tools, checks for repeats, replies.
-2. **Order** (`harness/orders.py`): on `submit_order`, reads the brief (`view`), asks the client's people (`harness/discovery.py`), marks the build complete with a release, and later handles the change order.
-3. **Deliveries** (`harness/halden/desk.py`): read the ticket and the order, let the model read only *what the customer wants* (`reader.py`), decide with plain code (`policy.py`), then act with idempotency keys. Money above the limit waits for an approval webhook.
-4. **World calls** (`harness/world.py`): opens the world's two answer envelopes and retries busy (503) services for up to 25 s.
-5. **Model** (`harness/model.py`): Gemini free tier, call limit, kill switch file `state/STOP_MODEL`, every call logged in `ledger/model_calls.jsonl`.
+`describe` reports them from the routing table in `harness/stages.py`, so the two cannot drift apart.
+
+| Stage | Harness | Models, in order (all Google AI Studio free tier) |
+|---|---|---|
+| analyse, plan | `gemini-api` | gemini-3.5-flash-lite → gemini-3.1-flash-lite |
+| implement | `gemini-api` | gemini-3.8-flash → gemini-3.6-flash → gemini-3.1-flash-lite |
+| examine (hidden checks) | `gemini-api` | gemma-4-31b-it → gemini-3.5-flash-lite |
+| evaluate, gate, mutation testing | `plain-python` | none |
+| the live app reading tickets | `gemini-api` | gemini-3.5-flash-lite |
+
+The stages call the model API directly; no separate coding-harness CLI is used (a known gap in CLAIMS.md). Budgets: a per-run call budget, a per-stage cap, and the kill switch file `state/STOP_MODEL`.
 
 ## Run it
 
@@ -39,22 +54,32 @@ cp .env.example .env             # then fill in the keys by name (never commit .
 uv run python -m harness         # start the front door (Relay loop)
 ```
 
-Tests (no network, no model calls):
+A new client's order holds before release until `state/RELEASE_<order_id>` exists (it releases by itself 15 minutes before the world expires). To stop every model call at once: create `state/STOP_MODEL`.
+
+Generated documents:
 
 ```bash
-for t in tests/test_*.py; do PYTHONPATH=. .venv/Scripts/python "$t"; done
+python -m harness.results        # writes RESULTS.md from ledger/ and deliveries/
+python -m harness.releases       # writes RELEASES.md from the release records
+```
+
+Tests (no network, no model calls, no GitHub):
+
+```bash
+for t in tests/test_*.py; do python -m tests.$(basename "$t" .py); done
 ```
 
 ## Folders
 
 | Folder | What is inside |
 |---|---|
-| `harness/` | the harness code (`halden/` = the refund desk) |
-| `tests/` | tests; expected values for E1–E10 are copied from the brief |
+| `harness/` | the harness (`halden/` = the Halden refund desk, `appkit.py` = shared app plumbing, `client_template.py` = starter app) |
+| `tests/` | tests; Halden expected values for E1–E10 are copied from the brief |
+| `checks/` | hidden checks per product and version, with `gate.json` and `mutations.json` (never sent to the builders) |
+| `ledger/` | `stages.jsonl` (every stage run), `model_calls.jsonl` (the app's model calls), `deploys.jsonl` (blue-green steps) |
+| `conversations/` | per run: orders, discovery questions and answers, the mold, releases |
+| `deliveries/` | per run: one record per delivery served (request id, version, status, time) |
 | `runs/` | one summary per Sim Hours run (scores copied from the debrief) |
-| `deliveries/` | one record per delivery handled, per run |
-| `conversations/` | orders, discovery questions and answers, releases, per run |
-| `ledger/` | model call records |
 
 ## Safety rules
 
@@ -64,6 +89,7 @@ for t in tests/test_*.py; do PYTHONPATH=. .venv/Scripts/python "$t"; done
 - Every money call carries an idempotency key; the same `request_id`, `order_id` or approval event twice changes nothing.
 - Money above the approval limit waits for a person.
 - Dates use the scenario's `virtual_now`, never the machine clock.
+- A client never gets another client's rules: with no app of its own, it gets SafeDesk (answers, moves nothing).
 
 ## Credits
 
@@ -77,6 +103,6 @@ Open-source libraries used (not my code):
 | [tzdata](https://github.com/python/tzdata) | the shop's time zone (America/New_York) |
 | [uv](https://github.com/astral-sh/uv) | Python environment and lock file |
 
-Services: Sim Hours (10 Academy) plays the client and scores runs; Google Gemini API (free tier) reads customer intent.
+Services: Sim Hours (10 Academy) plays the client and scores runs; Google Gemini API (free tier) for the stages, the examiner and reading customer intent; GitHub for the product repos.
 
-My work: everything under `harness/` and `tests/`, and the run summaries, written with an AI coding assistant. I reviewed it and can explain every part. No code is copied from my Week 1 repo.
+My work: everything under `harness/` and `tests/`, the documents, and the run summaries, written with an AI coding assistant. I reviewed it and can explain every part. No code is copied from my Week 1 repo.
