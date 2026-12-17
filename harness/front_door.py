@@ -67,6 +67,7 @@ class FrontDoor:
         from .deploy import Deployer  # here, not at the top: deploy.py imports this file
 
         self.deploy = Deployer(store)  # blue-green: which version serves, and what is in flight
+        self.apps: dict[str, Any] = {}  # product_id -> that client's app (see desk_for)
 
     # ---- describe -------------------------------------------------------
     def describe(self, args: dict) -> dict:
@@ -196,9 +197,41 @@ class FrontDoor:
         with self.deploy.serving(product_id) as version:
             return self._serve(args, version)
 
+    def client_of(self, product_id: str) -> str | None:
+        """The client name on the product's first order, or None if no order names it."""
+        for oid, o in self.store.all("order").items():
+            if (o.get("product_id") or oid) == product_id and (o.get("kind") or "new_product") != "change":
+                return o.get("client_name") or ""
+        return None
+
+    def desk_for(self, product_id: str) -> Any:
+        """Each client's own app. A client with no app of its own gets SafeDesk,
+        never another client's rules (see harness/apps.py)."""
+        from .apps import SafeDesk, app_key, load
+
+        if product_id in self.apps:
+            return self.apps[product_id]
+        client = self.client_of(product_id)
+        if not client:  # no named client (tests, contract check): the default app
+            return self.desk
+        key = app_key(client)
+        if key is None:
+            return SafeDesk(self.store)
+        desk = self.desk if key == "halden" and self.desk is not None else load(key, self.store)
+        self.apps[product_id] = desk
+        return desk
+
+    def health(self, product_id: str, version: str) -> tuple[bool, str]:
+        """Blue-green taste test, done by the product's own app."""
+        desk = self.desk_for(product_id)
+        if desk is None or not hasattr(desk, "health"):
+            return True, "app has no health check"
+        return desk.health(product_id, version)
+
     def _serve(self, args: dict, version: str) -> dict:
-        if self.desk is not None:
-            return self.desk.handle(args, version)
+        desk = self.desk_for(args.get("product_id") or "")
+        if desk is not None:
+            return desk.handle(args, version)
         return {
             "request_id": args["request_id"],
             "status": "deferred",
@@ -215,13 +248,17 @@ class FrontDoor:
         if not is_new:
             return {}  # same webhook-id again: no new action
         answer: dict = {}
-        if self.desk is not None and "approval" in wtype:
+        if "approval" in wtype:
             data = body.get("data", body) if isinstance(body, dict) else {}
             product_id = (data or {}).get("product_id") or self.product_for_run(run)
             if not product_id and len(self.store.all("live_version")) == 1:
                 product_id = next(iter(self.store.all("live_version")))
             version = (self.store.get("live_version", product_id) or {}).get("version", "")
-            answer = self.desk.handle({"request_id": f"webhook-{webhook_id}", "kind": "approval.decided",
+            desk = self.desk_for(product_id)
+            if desk is None:
+                self.store.put("webhook", key, {**stored, "answer": {}})
+                return {}
+            answer = desk.handle({"request_id": f"webhook-{webhook_id}", "kind": "approval.decided",
                                        "product_id": product_id, "payload": data, "_run": run}, version)
         self.store.put("webhook", key, {**stored, "answer": answer})
         return {}

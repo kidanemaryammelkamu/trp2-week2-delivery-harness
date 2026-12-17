@@ -21,12 +21,18 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import pipeline
+from .apps import app_key
 from .discovery import follow_ups, questions_for
 from .front_door import FrontDoor, now_iso, redact
 from .world import WorldClient, WorldError, is_real_world
 
 REPO = Path(__file__).resolve().parent.parent
 CONVERSATIONS = REPO / "conversations"
+
+STATE = REPO / "state"
+RELEASE_MARGIN_S = 15 * 60  # auto-release this long before world.expires_at
+HOLD_POLL_S = 5.0
 
 FIRST_VERSION = "1.0.0"
 MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
@@ -52,6 +58,16 @@ def commit_sha() -> str:
     except Exception:
         pass
     return "0000000"  # TODO_RUN: should never happen once the repo has commits
+
+
+def parse_time(value) -> float | None:
+    """ISO time (world.expires_at) -> seconds since 1970, or None."""
+    import datetime as dt
+
+    try:
+        return dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return None
 
 
 def next_version(v: str) -> str:
@@ -136,16 +152,36 @@ class OrderWorker:
             log(f"order {order_id}: view saved ({len(people)} people)")
 
             # Discovery BEFORE the bell: run 1 asked late and only 3 of 17 requirements counted.
-            self.door.set_state(order_id, "discovering", "ask_person", "Asking the client's people.")
-            await self.discover(order_id, world, people)
+            # After a restart, never ask again: a repeated question earns nothing and
+            # uses the 60-question budget.
+            if (CONVERSATIONS / order_id / "questions.jsonl").exists():
+                log(f"order {order_id}: questions already asked, not asking again")
+            else:
+                self.door.set_state(order_id, "discovering", "ask_person", "Asking the client's people.")
+                await self.discover(order_id, world, people)
 
-            # 2. Build. Phase 3: the app is our hand-written refund desk.
-            #    TODO Phase 4: mold -> product repo -> agent stages -> gate.
-            self.door.set_state(order_id, "building", "build", "Preparing the app.")
+            # 2. Build: mold -> product repo + issues -> agent stages -> examiner + gate.
+            if not (CONVERSATIONS / order_id / "pipeline.json").exists():
+                self.door.set_state(order_id, "building", "stages", "Mold, product repo, agent stages, gate.")
+                result = await asyncio.to_thread(pipeline.run, CONVERSATIONS / order_id,
+                                                 str(order.get("run_id") or order_id))
+                self._save(order_id, "pipeline.json", result)
+                log(f"order {order_id}: pipeline " + ", ".join(
+                    f"{s['step']} {'ok' if s['ok'] else 'FAILED'}" for s in result["steps"]))
+
+            # 3. Hold: a client with no app of its own waits for a person to say
+            #    "release" (state/RELEASE_<order_id>), so its app can be finished
+            #    while the virtual clock is frozen. Never past the world's expiry.
+            if app_key(order.get("client_name") or "") is None:
+                await self.wait_for_release(order_id, world)
+
+            self.door.set_state(order_id, "building", "health", "Health check before release.")
             version = FIRST_VERSION
-            self.set_live(product_id, version)
+            first = self.set_live(product_id, version)
+            if not first["switched"]:
+                log(f"order {order_id}: first version failed its health check: {first['health']}")
 
-            # 3. Ring the bell: tell Sim Hours the app is ready.
+            # 4. Ring the bell: tell Sim Hours the app is ready.
             self.door.set_state(order_id, "deploying", "release", "Releasing.", version)
             release = {
                 "product_id": product_id,
@@ -158,6 +194,27 @@ class OrderWorker:
             self._save(order_id, "release.json", {"release": release, "answer": res, "at": now_iso()})
             self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
             log(f"order {order_id}: mark_build_complete -> {res}")
+
+    async def wait_for_release(self, order_id: str, world: dict) -> str:
+        """Wait for state/RELEASE_<order_id> (or state/RELEASE_ALL), made by a person.
+
+        Released anyway RELEASE_MARGIN_S before the world's expires_at (real time),
+        so the run is never lost; then SafeDesk serves and moves no money.
+        """
+        files = [STATE / f"RELEASE_{order_id}", STATE / "RELEASE_ALL"]
+        expires = parse_time(world.get("expires_at"))
+        self.door.set_state(order_id, "building", "hold",
+                            f"Waiting for release approval (create state/RELEASE_{order_id}).")
+        log(f"order {order_id}: holding before release; create state/RELEASE_{order_id} to release"
+            + (f" (auto-release {RELEASE_MARGIN_S // 60} min before {world.get('expires_at')})" if expires else ""))
+        while True:
+            if any(f.exists() for f in files):
+                log(f"order {order_id}: release approved by a person")
+                return "approved"
+            if expires and time.time() >= expires - RELEASE_MARGIN_S:
+                log(f"order {order_id}: auto-release, world expires at {world.get('expires_at')}")
+                return "auto"
+            await asyncio.sleep(HOLD_POLL_S)
 
     async def discover(self, order_id: str, world: dict, people: list[dict]) -> int:
         """Ask every person their questions: people in parallel, each on its own connection.

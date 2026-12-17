@@ -37,10 +37,27 @@ class FakeWorld:
         return {"ok": True, "order_id": args.get("order_id")}
 
 
-def setup():
+class FakePipeline:
+    """Stands in for mold -> repo -> stages -> gate: no GitHub, no model."""
+    runs: list = []
+
+    @staticmethod
+    def run(order_dir, run_id):
+        FakePipeline.runs.append(run_id)
+        return {"run_id": run_id, "steps": [{"step": "mold", "ok": True}]}
+
+
+def setup(release=True):
     tmp = Path(tempfile.mkdtemp())
     orders.CONVERSATIONS = tmp / "conversations"
     orders.WorldClient = FakeWorld
+    orders.pipeline = FakePipeline
+    orders.STATE = tmp / "state"
+    orders.STATE.mkdir()
+    orders.HOLD_POLL_S = 0.05
+    if release:
+        (orders.STATE / "RELEASE_ALL").write_text("")
+    FakePipeline.runs.clear()
     CALLS.clear()
     door = FrontDoor(Store(tmp / "t.db"))
     door.deploy.log_path = tmp / "deploys.jsonl"  # never the real ledger
@@ -101,6 +118,57 @@ def test_change_that_fails_health_check_is_not_reported_live():
     assert worker.live_version("p1") == "1.0.0"  # blue keeps serving
     assert "report_change_live" not in [t for t, _ in CALLS]
     assert door.order_status({"order_id": "c1"})["state"] == "failed"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_new_client_waits_for_release_then_rings_the_bell():
+    tmp, door, worker = setup(release=False)
+    door.submit_order({"order_id": "o5", "product_id": "p5", "client_name": "Juniper Bikes", "world": WORLD})
+
+    async def go():
+        task = asyncio.create_task(worker.run_new("o5", door.store.get("order", "o5")))
+        await asyncio.sleep(0.3)
+        held = door.order_status({"order_id": "o5"})["stage"]
+        assert "mark_build_complete" not in [t for t, _ in CALLS]
+        (orders.STATE / "RELEASE_o5").write_text("")  # a person says: release
+        await asyncio.wait_for(task, 5)
+        return held
+
+    assert asyncio.run(go()) == "hold"
+    assert CALLS[-1][0] == "mark_build_complete"
+    assert FakePipeline.runs == ["o5"]
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_hold_ends_by_itself_before_the_world_expires():
+    tmp, door, worker = setup(release=False)
+    soon = {**WORLD, "expires_at": "2000-01-01T00:00:00+00:00"}  # already inside the margin
+    door.submit_order({"order_id": "o6", "product_id": "p6", "client_name": "Juniper Bikes", "world": soon})
+    asyncio.run(asyncio.wait_for(worker.run_new("o6", door.store.get("order", "o6")), 5))
+    assert CALLS[-1][0] == "mark_build_complete"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_halden_client_is_not_held_and_restart_does_not_ask_again():
+    tmp, door, worker = setup(release=False)
+    door.submit_order({"order_id": "o7", "product_id": "p7", "client_name": "Halden Trail", "world": WORLD})
+    asyncio.run(asyncio.wait_for(worker.run_new("o7", door.store.get("order", "o7")), 5))
+    asked = [t for t, _ in CALLS].count("ask_person")
+    CALLS.clear()
+    asyncio.run(worker.run_new("o7", door.store.get("order", "o7")))  # as after a restart
+    assert [t for t, _ in CALLS].count("ask_person") == 0 and asked > 0
+    assert FakePipeline.runs == ["o7"]  # the build is not repeated either
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_unknown_client_is_served_by_safe_desk_never_by_halden():
+    tmp, door, worker = setup()
+    from harness.apps import SafeDesk
+    door.desk = object()  # stands in for the Halden desk: must never be used here
+    door.submit_order({"order_id": "o8", "product_id": "p8", "client_name": "Juniper Bikes", "world": WORLD})
+    assert isinstance(door.desk_for("p8"), SafeDesk)
+    d = door.deliver({"request_id": "x1", "product_id": "p8", "kind": "ticket.created", "payload": {}})
+    assert d["status"] == "deferred"
     shutil.rmtree(tmp, ignore_errors=True)
 
 
