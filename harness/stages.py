@@ -45,12 +45,34 @@ ROUTES: dict[str, dict] = {
                   "reason": "writing code needs the strongest free model; capped at 8 because it allows 20/day"},
     "evaluate": {"models": [], "max_calls": 0,
                  "reason": "running tests needs no model"},
+    # The examiner must not be a builder: Gemma is another model family, and the
+    # backup (3.5 Flash Lite) never writes code here (implement uses 3.8/3.6/3.1).
+    "examine": {"models": ["gemma-4-31b-it", "gemini-3.5-flash-lite"], "max_calls": 2,
+                "reason": "hidden checks written by a model that is not the code writer"},
 }
+BUILDER_MODELS = set(ROUTES["implement"]["models"])
 PER_MINUTE = {"gemini-3.5-flash-lite": 15, "gemini-3.1-flash-lite": 15, "gemini-3.8-flash": 5,
               "gemini-3.6-flash": 5, "gemma-4-31b-it": 30}
 PRICE_PER_MTOK = {}  # free tier: every model costs $0; add prices here if a paid gateway is used
 RUN_BUDGET_CALLS = int(os.environ.get("STAGE_MAX_CALLS", "20"))
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+
+
+def parse_json(text: str):
+    """JSON from a model reply, also when wrapped in ```json fences or surrounded by words."""
+    text = (text or "").strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    fence = __import__("re").search(r"```(?:json)?\s*(.*?)```", text, __import__("re").S)
+    if fence:
+        return json.loads(fence.group(1))
+    start = min([i for i in (text.find("{"), text.find("[")) if i >= 0], default=-1)
+    end = max(text.rfind("}"), text.rfind("]"))
+    if start >= 0 and end > start:
+        return json.loads(text[start:end + 1])
+    raise json.JSONDecodeError("no JSON found", text, 0)
 
 
 class Busy(Exception):
@@ -70,9 +92,15 @@ def gemini_caller(model: str, system: str, user: str) -> tuple[str, int, int]:
     from dotenv import load_dotenv
     load_dotenv(REPO / ".env")
     key = os.environ.get("GEMINI_API_KEY", "")
-    body = {"systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+    if model.startswith("gemma"):
+        # Gemma on this API may not take a system instruction or JSON mode (not verified),
+        # so the instructions go first in the user turn and JSON is pulled from the text.
+        body = {"contents": [{"role": "user", "parts": [{"text": system + "\n\nINPUT:\n" + user}]}],
+                "generationConfig": {"temperature": 0}}
+    else:
+        body = {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
     try:
         r = httpx.post(URL.format(m=model), params={"key": key}, json=body, timeout=120)
     except Exception as e:  # timeout or network: treat as busy
@@ -140,7 +168,7 @@ class Run:
             self._pace(model)
             try:
                 text, tin, tout = self.caller(model, system, user)
-                parsed = json.loads(text)
+                parsed = parse_json(text)
             except Busy as e:
                 tried.append({"model": model, "result": f"busy: {e}"})
                 continue
