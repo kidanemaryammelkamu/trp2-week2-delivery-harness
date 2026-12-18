@@ -38,7 +38,7 @@ filled only from the Friday run's own records. A claim with no file is not made.
 10. **Free model tier:** models are often busy (503) in the evening; 3.8 Flash allows 20 calls a day. When the daily limit resets is not verified.
 11. **No separate coding harness:** the stages call the Gemini API directly (`harness: gemini-api` in the ledger); no coding-harness CLI (such as an agent tool that edits files itself) is routed to.
 12. **Halden release commits are not in the product repo:** the 15 Dec releases sent harness-repo commits (`1fb7b90`, `d5f102e`), and the change releases' commits were not saved (`RELEASES.md` says "not recorded"). Since 18 Dec the release commit is a product-repo commit holding the live app (`harness/release.py`, `tests/test_release.py`).
-13. **No sandbox submission:** the program team said on 17 Dec that no sandbox is provided this week.
+13. **No sandbox submission:** not required this week. The program team said on 17 Dec that no sandbox is provided, and Yabebal confirmed in #all-announcement on 18 Dec (11:13 EAT): "there's no sandbox evaluation this week. You submit the same way as the interim: run your harness on the Larkspur Pantry scenario in Sim Hours, and mark the run you submit." So no container image was built.
 
 ## Note to a client: what you would need to trust it
 
