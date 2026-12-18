@@ -19,6 +19,7 @@ from typing import Any
 
 APPS: dict[str, str] = {
     "halden": "harness.halden.desk:Desk",
+    "larkspur": "harness.larkspur.desk:Desk",  # Friday client, run larkspur-order-1
     # "<word in Friday client's name>": "harness.<client>.desk:Desk",
 }
 
