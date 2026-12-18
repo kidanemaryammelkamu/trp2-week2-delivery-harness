@@ -12,7 +12,9 @@ Routing (free tier limits checked on Google AI Studio, 17 Dec 2026):
                  so it gets a hard cap per build;
 - evaluate:      plain Python, no model.
 If a model is busy (503/429/timeout) the stage moves to the next model in its
-list and the ledger records the switch and its reason.
+list and the ledger records the switch and its reason. When every Gemini model
+failed and an OpenRouter key is set, OPENROUTER_BACKUPS are tried last
+(harness/openrouter.py, hard money cap).
 
 Guardrails: a per-run call budget, a per-stage cap, a pause between calls to
 the same model (its per-minute limit), and the kill switch file state/STOP_MODEL.
@@ -29,6 +31,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
+
+from harness.openrouter import Refused
 
 REPO = Path(__file__).resolve().parent.parent
 LEDGER = REPO / "ledger" / "stages.jsonl"
@@ -50,9 +54,19 @@ ROUTES: dict[str, dict] = {
     "examine": {"models": ["gemma-4-31b-it", "gemini-3.5-flash-lite"], "max_calls": 4,
                 "reason": "hidden checks written by a model that is not the code writer"},
 }
-BUILDER_MODELS = set(ROUTES["implement"]["models"])
+# Backup door (harness/openrouter.py): tried only after every Gemini model of the stage
+# failed, and only when the run turns backups on (an OpenRouter key is set).
+# The examiner's backups are never builder models either.
+OPENROUTER_BACKUPS: dict[str, list[str]] = {
+    "analyse": ["or:google/gemini-3.5-flash-lite"],
+    "plan": ["or:google/gemini-3.5-flash-lite"],
+    "implement": ["or:google/gemini-3.6-flash", "or:deepseek/deepseek-v4.1-flash"],
+    "examine": ["or:google/gemma-4-31b-it:free", "or:openai/gpt-oss-120b"],
+}
+BUILDER_MODELS = set(ROUTES["implement"]["models"]) | set(OPENROUTER_BACKUPS["implement"])
 PER_MINUTE = {"gemini-3.5-flash-lite": 15, "gemini-3.1-flash-lite": 15, "gemini-3.8-flash": 5,
-              "gemini-3.6-flash": 5, "gemma-4-31b-it": 30}
+              "gemini-3.6-flash": 5, "gemma-4-31b-it": 30,
+              **{m: 20 for ms in OPENROUTER_BACKUPS.values() for m in ms}}
 PRICE_PER_MTOK = {}  # free tier: every model costs $0; add prices here if a paid gateway is used
 ROUNDS = 2          # when every model of a stage is busy, try the whole list once more
 ROUND_WAIT_S = 20.0
@@ -119,14 +133,27 @@ def gemini_caller(model: str, system: str, user: str) -> tuple[str, int, int]:
     return text, u.get("promptTokenCount") or 0, out_tokens
 
 
+def any_caller(model: str, system: str, user: str):
+    """Gemini models go to Google; 'or:<model>' goes to the OpenRouter backup door."""
+    if model.startswith("or:"):
+        from harness import openrouter
+        return openrouter.call(model[3:], system, user)
+    return gemini_caller(model, system, user)
+
+
+def harness_of(model: str) -> str:
+    return "openrouter-api" if model.startswith("or:") else HARNESS
+
+
 @dataclass
 class Run:
     run_id: str
     product: str
-    caller: Caller = gemini_caller
+    caller: Caller = any_caller
     ledger: Path = LEDGER
     calls: int = 0
     budget: int = RUN_BUDGET_CALLS
+    backup: bool = False  # True: OpenRouter models after the Gemini ones (key set)
     sleep: Callable[[float], None] = time.sleep
     _last: dict = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
@@ -156,9 +183,10 @@ class Run:
         started = time.monotonic()
         entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": self.run_id, "product": self.product,
                  "stage": stage, "harness": HARNESS, "issue": issue, "route_reason": route["reason"]}
-        rounds = [m for _ in range(ROUNDS) for m in route["models"]]
+        models = route["models"] + (OPENROUTER_BACKUPS.get(stage, []) if self.backup else [])
+        rounds = [m for _ in range(ROUNDS) for m in models]
         for n, model in enumerate(rounds):
-            if n and n % len(route["models"]) == 0:
+            if n and n % len(models) == 0:
                 self.sleep(ROUND_WAIT_S)  # every model was busy: wait, then try the list once more
             if STOP_FILE.exists():
                 raise BudgetSpent("kill switch state/STOP_MODEL is on")
@@ -172,17 +200,28 @@ class Run:
                     stage_calls.append(model)
             self._pace(model)
             try:
-                text, tin, tout = self.caller(model, system, user)
+                reply = self.caller(model, system, user)
+                text, tin, tout = reply[:3]
                 parsed = parse_json(text)
-            except Busy as e:
-                tried.append({"model": model, "result": f"busy: {e}"})
+            except (Refused, Busy) as e:
+                # No answer came back (refused before calling, or busy/rate limited), so no quota
+                # or money was used: it does not count against the run budget or the stage cap.
+                # Retries stay bounded: each model is tried at most ROUNDS times.
+                with self._lock:
+                    self.calls -= 1
+                    if stage_calls is not None and stage_calls:
+                        stage_calls.pop()
+                kind = "not called" if isinstance(e, Refused) else "busy"
+                tried.append({"model": model, "result": f"{kind}: {e}"})
                 continue
             except json.JSONDecodeError:
                 tried.append({"model": model, "result": "bad json"})
                 continue
-            price = PRICE_PER_MTOK.get(model, 0.0)
+            # a caller may report the real cost as a 4th value (OpenRouter does)
+            cost = reply[3] if len(reply) > 3 else (tin + tout) * PRICE_PER_MTOK.get(model, 0.0) / 1e6
+            entry["harness"] = harness_of(model)
             entry.update({"model": model, "tokens_in": tin, "tokens_out": tout,
-                          "cost_usd": round((tin + tout) * price / 1e6, 6),
+                          "cost_usd": round(cost, 6),
                           "ms": int((time.monotonic() - started) * 1000),
                           "outcome": "ok", "tried": tried, "commit": None})
             if tried:

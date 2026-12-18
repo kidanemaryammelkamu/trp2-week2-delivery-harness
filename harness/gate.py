@@ -306,7 +306,8 @@ def main(order_dir: Path, run_id: str, max_calls: int = 4) -> dict:
     interface = json.loads((product_dir / "INTERFACE.json").read_text(encoding="utf-8"))
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=product_dir,
                             capture_output=True, text=True).stdout.strip() or None
-    run = stages.Run(run_id=run_id, product=product, budget=max_calls)
+    from harness import openrouter
+    run = stages.Run(run_id=run_id, product=product, budget=max_calls, backup=openrouter.enabled())
     checks, entry = examine(run, m, interface, None)
     out = gate(run, product_dir, product, m["mold_version"], commit, checks, entry.get("model"), None,
                entry.get("boundary_coverage"))

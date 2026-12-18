@@ -56,19 +56,20 @@ def fingerprint(args: dict) -> str:
 
 def registered_models() -> list[str]:
     """Every model the stages may route to (harness/stages.py ROUTES), plus the app's reader model."""
-    from .stages import ROUTES
+    from .stages import OPENROUTER_BACKUPS, ROUTES
 
     seen: list[str] = []
-    for route in ROUTES.values():
-        for m in route["models"]:
+    for models in [r["models"] for r in ROUTES.values()] + list(OPENROUTER_BACKUPS.values()):
+        for m in models:
             if m not in seen:
                 seen.append(m)
     return seen
 
 
 def registered_harnesses() -> list[str]:
-    # The stages call the model API directly; no separate coding-harness CLI (CLAIMS.md, known gaps).
-    return ["gemini-api", "plain-python"]
+    # The stages call the model APIs directly; no separate coding-harness CLI (CLAIMS.md, known gaps).
+    # openrouter-api is the backup door, used only when every Gemini model of a stage failed.
+    return ["gemini-api", "openrouter-api", "plain-python"]
 
 
 def now_iso() -> str:

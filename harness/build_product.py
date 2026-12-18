@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from harness import mold as mold_mod
+from harness import openrouter
 from harness import product_repo as pr
 from harness import stages
 
@@ -20,7 +21,7 @@ def main(order_dir: Path, run_id: str, max_calls: int = 8) -> dict:
     repo = pr.ensure_repo(gh, pr.slug(m["client"]), f"{m['client']}: built by a delivery harness from its mold.")
     issues = pr.ensure_issues(gh, repo["full_name"], pr.issues_from_mold(m))
     local = pr.clone(gh, repo)
-    run = stages.Run(run_id=run_id, product=repo["name"], budget=max_calls)
+    run = stages.Run(run_id=run_id, product=repo["name"], budget=max_calls, backup=openrouter.enabled())
 
     def commit(files: dict[str, str], message: str) -> str | None:
         return pr.commit_and_push(gh, local, files, message)
