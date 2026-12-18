@@ -60,6 +60,13 @@ def pick(d: Any, *names: str, default: Any = None) -> Any:
     return default
 
 
+def ticket_text(t: Any) -> str:
+    """The customer's words. The contract guide: always read the TOP-LEVEL `text`;
+    routine tickets keep ticket.text empty and put the message at the top level."""
+    inner = pick(t, "ticket", default={}) or {}
+    return str(pick(t, "text", default="") or pick(inner, "text", "body", "message", default="") or "")
+
+
 @dataclass
 class Done:
     """The app finished without moving money (asked, declined, handed to a person...)."""
@@ -128,10 +135,26 @@ class BaseDesk:
     async def available_tools(self, w) -> set[str]:
         if getattr(self, "_tools", None) is None:
             try:
-                self._tools = {t["name"] for t in await w.list_tools()}
+                listed = await w.list_tools()
+                self._tools = {t["name"] for t in listed}
+                self._schemas = {t["name"]: t.get("input_schema") or {} for t in listed}
             except Exception:
-                self._tools = set()
+                self._tools, self._schemas = set(), {}
         return self._tools
+
+    async def fill_args(self, w, tool: str, facts: dict) -> tuple[dict, list[str]]:
+        """Arguments for `tool`, taken from its own schema (tools/list), filled from facts we
+        KNOW (ids from the world, never numbers from customer text). Returns (args, missing):
+        a required field we cannot fill is listed, so the caller hands the case to a person
+        instead of guessing."""
+        await self.available_tools(w)
+        schema = getattr(self, "_schemas", {}).get(tool) or {}
+        props = list((schema.get("properties") or {}).keys())
+        required = list(schema.get("required") or [])
+        if not props:  # schema unknown: pass the facts we have, nothing invented
+            return {k: v for k, v in facts.items() if v not in (None, "")}, []
+        args = {p: facts[p] for p in props if facts.get(p) not in (None, "")}
+        return args, [r for r in required if r not in args]
 
     async def tool(self, w, *candidates: str) -> str:
         """The first candidate tool the world really has (else the first candidate)."""

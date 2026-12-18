@@ -223,6 +223,87 @@ def test_scheduled_work_is_recorded_and_moves_nothing():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+SKIP_SCHEMA = {"name": "subscription_skip", "input_schema": {
+    "properties": {"subscription_id": {}, "week": {}, "idempotency_key": {}},
+    "required": ["subscription_id", "idempotency_key"]}}
+
+
+def subscription_world(sub_answer):
+    """Like Larkspur: an orders service with subscriptions; schemas come from tools/list."""
+    saved_tools, saved_list, saved_call = set(FakeWorld.tools), FakeWorld.list_tools, FakeWorld.call
+    FakeWorld.tools = saved_tools | {"orders_get_subscription", "subscription_skip"}
+
+    async def list_tools(self):
+        return [{"name": n} for n in FakeWorld.tools if n != "subscription_skip"] + [SKIP_SCHEMA]
+
+    async def call(self, tool, args):
+        if tool == "orders_get_subscription":
+            FakeWorld.calls.append((tool, args))
+            return sub_answer
+        return await saved_call(self, tool, args)
+
+    FakeWorld.list_tools, FakeWorld.call = list_tools, call
+    return lambda: setattr(FakeWorld, "tools", saved_tools) or setattr(FakeWorld, "list_tools", saved_list) \
+        or setattr(FakeWorld, "call", saved_call)
+
+
+def test_routine_ticket_text_is_read_from_the_top_level():
+    from harness.appkit import ticket_text
+    assert ticket_text({"text": "Skip next week", "ticket": {"text": ""}}) == "Skip next week"
+    assert ticket_text({"ticket": {"text": "old shape"}}) == "old shape"
+
+
+def test_skip_not_allowed_by_the_client_goes_to_a_person():
+    tmp, desk = setup()
+    TICKETS["T5"] = {"text": "Please skip next week's box.", "ticket": {"order_id": "O1", "text": ""}}
+    undo = subscription_world({"subscription_id": "S9"})
+    try:
+        out = ticket(desk, "r1", "T5")  # Rules.allowed is empty: nobody said the app may skip alone
+    finally:
+        undo()
+    assert "subscription_skip" not in tools() and "person" in out["summary"]
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_allowed_skip_uses_world_ids_and_runs_once():
+    import harness.client_template as tpl
+    tmp, desk = setup()
+    TICKETS["T5"] = {"text": "Please skip next week's box.", "ticket": {"order_id": "O1", "text": ""}}
+    desk.rules_for = lambda v: tpl.Rules(allowed=("skip",))
+    undo = subscription_world({"subscription_id": "S9"})
+    try:
+        out = ticket(desk, "r1", "T5")
+        ticket(desk, "r2", "T5")  # the same ticket again: nothing repeated
+    finally:
+        undo()
+    skips = [a for t, a in FakeWorld.calls if t == "subscription_skip"]
+    assert out["status"] == "handled" and len(skips) == 1
+    assert skips[0] == {"subscription_id": "S9", "idempotency_key": "T5:skip"}
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_allowed_change_with_a_missing_required_fact_goes_to_a_person():
+    import harness.client_template as tpl
+    tmp, desk = setup()
+    TICKETS["T5"] = {"text": "Please skip next week's box.", "ticket": {"order_id": "O1", "text": ""}}
+    desk.rules_for = lambda v: tpl.Rules(allowed=("skip",))
+    undo = subscription_world({})  # the world gave no subscription id: never guessed
+    try:
+        out = ticket(desk, "r1", "T5")
+    finally:
+        undo()
+    assert "subscription_skip" not in tools() and "subscription_id" in out["summary"]
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_request_reader_names_the_kind_only():
+    from harness.client_template import read_request
+    assert read_request("Can I pause my deliveries for a month?") == "pause"
+    assert read_request("I want to cancel my subscription") == "cancel"
+    assert read_request("Box arrived spoiled, I want my money back") == "refund"
+    assert read_request("Hello, a question about recipes") == "other"
+
+
 def test_health_check_passes_on_known_cases():
     tmp, desk = setup()
     assert desk.health("p1", "1.0.0")[0]

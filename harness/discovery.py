@@ -71,6 +71,7 @@ ANY_BUSINESS: dict[str, list[str]] = {
         "Which fees, discounts or credits must the app apply, and how exactly is each calculated?",
     ],
     "support": [
+        "Which changes to an order or subscription (skip, pause, cancel, swap, new address) may the app make alone, and until what cutoff time?",
         "What should the app do when the same customer writes twice about the same problem?",
         "Which deadlines or time windows (in days or hours) decide what a customer can get?",
     ],
