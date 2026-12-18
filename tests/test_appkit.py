@@ -310,6 +310,86 @@ def test_health_check_passes_on_known_cases():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ---- outages: the retry list ("call back" board), 18 Dec night lesson ----------------
+
+class DownWorld(FakeWorld):
+    """The world cannot even be opened (initialize hangs, 504...)."""
+    async def __aenter__(self):
+        raise TimeoutError("initialize did not answer")
+
+
+def door_with(desk):
+    from harness.front_door import FrontDoor
+    door = FrontDoor(desk.store)
+    door.apps["p1"] = desk
+    return door
+
+
+def test_outage_puts_the_ticket_on_the_retry_list_and_a_later_retry_finishes_it_once():
+    from harness.front_door import scoped
+    tmp, desk = setup()
+    FakeWorld.fail_refund_once = True
+    first = ticket(desk, "r1", "T1")
+    assert first["status"] == "deferred"
+    item = desk.store.get("retry", scoped("", "r1"))
+    assert item["state"] == "waiting" and item["tries"] == 1 and item["version"] == "1.0.0"
+    door = door_with(desk)
+    door.store.put("delivery", scoped("", "r1"), {"answer": first})  # what the front door saved
+    assert door.retry_deferred(now=0) == []  # not before its time (next_at)
+    assert door.retry_deferred(now=item["next_at"] + 1) == ["r1"]
+    assert door.store.get("retry", "r1")["state"] == "done"
+    assert door.store.get("delivery", "r1")["answer"]["status"] == "handled"  # a resend gets the real result
+    paid = [a["idempotency_key"] for t, a in FakeWorld.calls if t == "payments_refund"]
+    assert set(paid) == {"T1:refund:L1"}  # the world pays this key once
+    assert door.retry_deferred(now=10 ** 12) == []  # done items are not tried again
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_a_world_that_cannot_be_opened_is_deferred_and_retried_not_crashed():
+    tmp, desk = setup()
+    desk.world_client = lambda world, key: DownWorld(world, key)
+    out = ticket(desk, "r1", "T1")
+    assert out["status"] == "deferred" and "nothing was paid" in out["summary"]
+    assert desk.store.get("retry", "r1")["state"] == "waiting"
+    assert "payments_refund" not in tools()
+    desk.world_client = lambda world, key: FakeWorld(world, key)  # the world is back
+    door = door_with(desk)
+    assert door.retry_deferred(now=10 ** 12) == ["r1"]
+    assert tools().count("payments_refund") == 1
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_approved_refund_cut_by_an_outage_is_paid_by_the_retry_exactly_once():
+    tmp, desk = setup()
+    ticket(desk, "r1", "T2")  # $400: waits for approval
+    decided = {"approval_id": "A1", "decision": "approved"}
+    FakeWorld.fail_refund_once = True
+    out = desk.handle({"request_id": "w1", "product_id": "p1", "kind": "approval.decided", "payload": decided}, "1.0.0")
+    assert out["status"] == "deferred"
+    # a second copy of the decision arriving now must not pay (exactly once)
+    again = desk.handle({"request_id": "w2", "product_id": "p1", "kind": "approval.decided", "payload": decided}, "1.0.0")
+    assert "already handled" in again["summary"]
+    door = door_with(desk)
+    assert door.retry_deferred(now=10 ** 12) == ["w1"]
+    refunds = [a for t, a in FakeWorld.calls if t == "payments_refund"]
+    assert {a["idempotency_key"] for a in refunds} == {"T2:refund:L2"}
+    assert desk.store.get("approval_done", "A1")["state"] == "done"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_retries_stop_after_the_limit():
+    from harness import front_door
+    tmp, desk = setup()
+    desk.world_client = lambda world, key: DownWorld(world, key)
+    ticket(desk, "r1", "T1")
+    door = door_with(desk)
+    for _ in range(front_door.RETRY_MAX_TRIES + 2):
+        door.retry_deferred(now=10 ** 12)
+    assert door.store.get("retry", "r1")["state"] == "gave_up"
+    assert door.store.get("retry", "r1")["tries"] == front_door.RETRY_MAX_TRIES
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

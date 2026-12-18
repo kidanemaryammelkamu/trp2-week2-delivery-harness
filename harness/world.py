@@ -31,6 +31,10 @@ RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate
 # deliver row), and one ticket makes several calls, so one call gets at most 25 s.
 RETRY_BUDGET_S = 25.0
 MAX_WAIT_S = 4.0
+# Opening the connection: on 18 Dec night trainees saw `initialize` hang 20-45 s with the
+# app token. Give up after 20 s so one delivery stays inside its 60 s; the app answers
+# "deferred" and the delivery goes on the retry list (appkit, front_door.retry_deferred).
+INIT_TIMEOUT_S = 20
 
 
 def _jitter(wait: float) -> float:
@@ -96,7 +100,12 @@ class WorldClient:
         read, write, *_ = await self._streams_cm.__aenter__()
         self._session_cm = ClientSession(read, write)
         self.session = await self._session_cm.__aenter__()
-        await self.session.initialize()
+        try:
+            async with asyncio.timeout(INIT_TIMEOUT_S):
+                await self.session.initialize()
+        except BaseException:
+            await self.__aexit__(None, None, None)  # close the half-open connection
+            raise
         return self
 
     async def __aexit__(self, *exc: Any) -> None:

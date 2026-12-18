@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from .front_door import FrontDoor, ToolError, redact
+from .front_door import RETRY_EVERY_S, FrontDoor, ToolError, redact
 from .mcp_util import tool_json
 from .store import STATE_DIR, Store
 
@@ -59,6 +59,7 @@ class RelayWorker:
             # submit_order runs in a worker thread; hand the new order to the event loop.
             self.door.on_new_order = lambda oid: loop.call_soon_threadsafe(self.orders.start, oid)
             self.orders.resume_unfinished()
+        self._retries = asyncio.create_task(self._retry_loop())  # kept, so it is not garbage-collected
         backoff = 1
         while not self.stop.is_set():
             try:
@@ -70,6 +71,18 @@ class RelayWorker:
                 log(f"relay connection lost: {why[:300]}; retry in {backoff}s")
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 30)
+
+    async def _retry_loop(self) -> None:
+        """The "call back" board: deliveries an outage stopped are tried again every minute.
+        It runs on its own, so it keeps going while the relay line reconnects."""
+        while not self.stop.is_set():
+            await asyncio.sleep(RETRY_EVERY_S)
+            try:
+                done = await asyncio.to_thread(self.door.retry_deferred)
+                if done:
+                    log(f"retry after outage worked for {len(done)} deliveries: {done[:5]}")
+            except Exception as e:  # never let the retry helper stop the harness
+                log(f"retry helper error: {type(e).__name__}: {e}")
 
     async def _run_once(self) -> None:
         headers = {"Authorization": f"Bearer {self.key}"}

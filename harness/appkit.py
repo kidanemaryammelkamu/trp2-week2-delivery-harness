@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .front_door import now_iso, redact, scoped
+from .front_door import RETRY_EVERY_S, now_iso, redact, scoped
 from .store import Store
 from .world import WorldClient, WorldError
 
@@ -186,6 +186,8 @@ class BaseDesk:
                                   "steps": [], "at": now_iso()}
         world = self.world_for(str(args.get("product_id") or ""))
         ticket_key = scoped(self.run, self.ticket_id_of(payload))
+        retry = bool(args.get("_retry"))
+        retry_key = scoped(self.run, request_id)
         try:
             if not world or not str(world.get("mcp_url", "")).startswith("https://") or not world.get("app_token"):
                 out = self.answer(request_id, "deferred", version, "Received and recorded; no live world to act in.")
@@ -201,7 +203,7 @@ class BaseDesk:
                     self.store.put_first("ticket_answer", ticket_key, out)
             elif kind in ("approval.decided", "approval_decided"):
                 async with self.world_client(world, "app") as w:
-                    out = await self.approval(w, payload, version, record, request_id)
+                    out = await self.approval(w, payload, version, record, request_id, retry)
             else:  # not a ticket and not an approval: scheduled work, events...
                 async with self.world_client(world, "app") as w:
                     result = await self.other_work(w, args, payload, version, record)
@@ -210,6 +212,22 @@ class BaseDesk:
             record["error"] = str(e)
             out = self.answer(request_id, "deferred", version,
                               f"A service did not answer ({e.code}); nothing was paid. Will need a retry.")
+        except Exception as e:  # the connection itself failed (outage, initialize hung)
+            record["error"] = f"connect: {type(e).__name__}: {e}"[:300]
+            out = self.answer(request_id, "deferred", version,
+                              "The client's services did not answer; nothing was paid. Will need a retry.")
+        # Outage: put the delivery on the retry list (front_door.retry_deferred tries it
+        # again every minute). A retry that now works marks it done.
+        earlier = self.store.get("retry", retry_key) or {}
+        if "error" in record:
+            self.store.put("retry", retry_key, {
+                "args": {k: v for k, v in args.items() if k != "_retry"}, "version": version,
+                "state": "waiting", "tries": int(earlier.get("tries", 0)) + 1,
+                "next_at": time.time() + RETRY_EVERY_S, "last_error": record["error"][:200]})
+        elif retry:
+            self.store.put("retry", retry_key, {**earlier, "state": "done", "answer": out})
+        if retry:
+            record["retry_try"] = int(earlier.get("tries", 0)) + ("error" not in record)
         record["answer"] = out
         record["ms"] = int((time.monotonic() - started) * 1000)  # for RESULTS.md: time per delivery
         self.save(request_id, record)
@@ -281,7 +299,8 @@ class BaseDesk:
             await self.set_status(w, record, plan["ticket_id"], plan["key"], self.DONE_STATUS)
 
     # ---- approval.decided ------------------------------------------------------------
-    async def approval(self, w, payload: dict, version: str, record: dict, request_id: str) -> dict:
+    async def approval(self, w, payload: dict, version: str, record: dict, request_id: str,
+                       retry: bool = False) -> dict:
         approval_id = str(pick(payload, "approval_id", "id", default=""))
         decision = str(pick(payload, "decision", "status", default="")).lower()
         plan = self.store.get("pending_approval", scoped(self.run, approval_id))
@@ -289,18 +308,25 @@ class BaseDesk:
             plan = self.store.get("pending_by_ticket", scoped(self.run, str(pick(payload, "subject", default=""))))
         if plan is None:
             return self.answer(request_id, "handled", version, f"Approval {approval_id}: no pending plan found; nothing done.")
-        # exactly once: the second copy of the same decision changes nothing
-        first, is_new = self.store.put_first("approval_done", scoped(self.run, approval_id or plan["ticket_id"]),
-                                             {"decision": decision, "at": now_iso()})
-        if not is_new:
+        # exactly once: the second copy of the same decision changes nothing.
+        # The mark says "working" until every step succeeded, then "done". Only our own
+        # retry after an outage may carry on a "working" one; it is safe, because each
+        # step's idempotency_key makes the world do it at most once.
+        done_key = scoped(self.run, approval_id or plan["ticket_id"])
+        first, is_new = self.store.put_first("approval_done", done_key,
+                                             {"decision": decision, "at": now_iso(), "state": "working"})
+        if not is_new and not (retry and first.get("state") == "working"):
             return self.answer(request_id, "handled", version,
                                f"Approval {approval_id} already handled ({first['decision']}); nothing repeated.")
+        decision = first["decision"]  # a retry carries on the FIRST decision
         if decision.startswith("approv"):
             await self.run_plan(w, record, plan)
+            self.store.put("approval_done", done_key, {**first, "state": "done"})
             return self.answer(request_id, "handled", version, f"Approved: {plan['reply']}")
         await self.note(w, record, plan["ticket_id"], plan["key"],
                         f"Approval {approval_id} was {decision}; handed to a person.", "rejected")
         await self.reply(w, record, plan["ticket_id"], plan["key"], self.REJECTED_REPLY, "rejected")
         await self.set_status(w, record, plan["ticket_id"], plan["key"], self.PERSON_STATUS)
+        self.store.put("approval_done", done_key, {**first, "state": "done"})
         return self.answer(request_id, "handled", version,
                            f"Approval {approval_id} {decision}: no money moved; with a person.")

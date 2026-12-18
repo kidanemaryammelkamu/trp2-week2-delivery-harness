@@ -45,6 +45,10 @@ def scoped(run: str, key: str) -> str:
 
 CLAIM_WAIT_S = 45.0    # a copy waits this long for the first answer (deliver deadline is 60 s)
 CLAIM_STALE_S = 120.0  # a claim with no answer after this long means the first worker died
+# A delivery the world could not serve (outage) waits on the "retry" list and is tried
+# again every RETRY_EVERY_S, at most RETRY_MAX_TRIES times (about an hour).
+RETRY_EVERY_S = 60.0
+RETRY_MAX_TRIES = 60
 
 
 def fingerprint(args: dict) -> str:
@@ -256,6 +260,35 @@ class FrontDoor:
             "served_by_version": version,
             "summary": "Received and recorded; no action taken by this build.",
         }
+
+    # ---- retries after an outage ---------------------------------------
+    def retry_deferred(self, now: float | None = None) -> list[str]:
+        """Try again every delivery the world could not serve (called every RETRY_EVERY_S).
+
+        Safe to repeat: a ticket is marked handled only after it succeeded, and every
+        world write carries its idempotency_key, so nothing is done twice. Each retry
+        uses the version the delivery first arrived in (same rules as at arrival).
+        When a retry succeeds, the saved answer is replaced, so a resend of the same
+        request_id gets the real result. Returns the keys that are now done."""
+        now = time.time() if now is None else now
+        done = []
+        for key, item in self.store.all("retry").items():
+            if item.get("state") != "waiting" or now < float(item.get("next_at", 0)):
+                continue
+            if int(item.get("tries", 0)) >= RETRY_MAX_TRIES:
+                self.store.put("retry", key, {**item, "state": "gave_up"})
+                continue
+            args = {**item["args"], "_retry": True}
+            desk = self.desk_for(args.get("product_id") or "")
+            if desk is None:
+                continue
+            answer = desk.handle(args, item.get("version", ""))
+            if (self.store.get("retry", key) or {}).get("state") == "done":
+                saved = self.store.get("delivery", key)
+                if saved is not None:
+                    self.store.put("delivery", key, {**saved, "answer": answer, "retried_at": now_iso()})
+                done.append(key)
+        return done
 
     # ---- webhooks (world -> app) ----------------------------------------
     def webhook(self, webhook_id: str, wtype: str, body: Any, run: str = "") -> dict:
