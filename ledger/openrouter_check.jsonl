@@ -1,0 +1,1 @@
+{"at": "2026-12-18T18:15:01", "purpose": "key check before Larkspur run", "model": "or:google/gemini-3.5-flash-lite", "tokens_in": 21, "tokens_out": 18, "cost_usd": 5.13e-05, "ms": 1640, "reply": "{\n  \"ok\": true,\n  \"word\": \"hello\"\n}"}
