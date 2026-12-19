@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import json
 import re
+import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -27,7 +29,12 @@ from pathlib import Path
 from harness import stages
 
 REPO = Path(__file__).resolve().parent.parent
-CHECKS_ROOT = REPO / "checks"
+CHECKS_ROOT = REPO / "checks"  # PUBLIC: gate results, mutation results, checks.sha256 only
+# PRIVATE: the checks themselves. A clone of the private repo kidan-harness-bot/harness-checks,
+# outside this repo and outside the builders' work folder (SIMHOURS_WORKDIR/products/...).
+# Only the gate reads it; builders get no path, no token and no prompt text from it.
+PRIVATE_CHECKS_ROOT = Path(os.environ.get("CHECKS_DIR") or (REPO.parent / "harness-checks"))
+CHECKS_REPO = "kidan-harness-bot/harness-checks"
 MONEY_RUNS = 3  # money checks run 3 times: pass^3
 
 EXAMINE_SYS = (
@@ -277,11 +284,16 @@ def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit:
     independent = examiner_model not in stages.BUILDER_MODELS
     out_dir = CHECKS_ROOT / product / version
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "checks.json").write_text(json.dumps(checks, indent=2, ensure_ascii=False), encoding="utf-8")
+    digest = save_private_checks(product, version, checks)
+    (out_dir / "checks.sha256").write_text(f"{digest}  checks.json ({len(checks)} checks, kept in the private "
+                                           f"repo {CHECKS_REPO} at {product}/{version}/checks.json)\n",
+                                           encoding="utf-8")
+    pushed = push_private_checks(f"Checks {product} {version} (run {run.run_id})")
     (out_dir / "gate.json").write_text(json.dumps({
         "product": product, "version": version, "commit": commit, "run_id": run.run_id,
         "examiner_model": examiner_model, "examiner_is_not_a_builder_model": independent,
         "money_runs": MONEY_RUNS, "passed": passed, "total": len(checks), "released": released,
+        "checks_sha256": digest, "checks_kept_in": f"{CHECKS_REPO} (private)", "checks_pushed": pushed,
         "boundary_coverage": boundary, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
     (out_dir / "mutations.json").write_text(json.dumps(mutation, indent=2, ensure_ascii=False), encoding="utf-8")
     run.write({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": run.run_id, "product": product,
@@ -295,6 +307,45 @@ def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit:
             "failed": [r for r in results if not r["passed"]],
             "mutants": mutation["mutants"], "mutants_caught": mutation["caught"],
             "examiner_independent": independent, "saved_to": out_dir.as_posix()}
+
+
+def save_private_checks(product: str, version: str, checks: list[dict]) -> str:
+    """Write the checks to the private folder only. Returns their sha256 (published as proof)."""
+    body = (json.dumps(checks, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    folder = PRIVATE_CHECKS_ROOT / product / version
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "checks.json").write_bytes(body)
+    return hashlib.sha256(body).hexdigest()
+
+
+def load_checks(product: str, version: str) -> list[dict]:
+    """The gate's way back to the checks: read the private copy and refuse it if its sha256
+    differs from the public checks.sha256 (so nobody can swap the checks unseen)."""
+    body = (PRIVATE_CHECKS_ROOT / product / version / "checks.json").read_bytes()
+    public = (CHECKS_ROOT / product / version / "checks.sha256").read_text(encoding="utf-8").split()[0]
+    if hashlib.sha256(body).hexdigest() != public:
+        raise ValueError(f"checks for {product} {version} do not match the published sha256")
+    return json.loads(body)
+
+
+def push_private_checks(message: str) -> str:
+    """Commit and push the private checks clone with the gate's token. Never raises."""
+    if not (PRIVATE_CHECKS_ROOT / ".git").exists():
+        return "not pushed: no clone of the private checks repo"
+    try:
+        from harness import product_repo as pr
+        from dotenv import load_dotenv
+        load_dotenv(REPO / ".env")
+        token = os.environ.get("CHECKS_TOKEN") or os.environ.get("GITHUB_BOT_TOKEN", "")
+        env = pr.GitHub(token).git_env()
+        pr._git(["add", "-A"], cwd=PRIVATE_CHECKS_ROOT)
+        if not pr._git(["status", "--porcelain"], cwd=PRIVATE_CHECKS_ROOT):
+            return "nothing new"
+        pr._git(["commit", "-q", "-m", message], cwd=PRIVATE_CHECKS_ROOT)
+        pr._git(["push", "-q", "origin", "HEAD"], cwd=PRIVATE_CHECKS_ROOT, env=env)
+        return "pushed " + pr._git(["rev-parse", "--short", "HEAD"], cwd=PRIVATE_CHECKS_ROOT)
+    except Exception as e:
+        return f"not pushed: {type(e).__name__}"[:120]
 
 
 def main(order_dir: Path, run_id: str, max_calls: int = 4) -> dict:

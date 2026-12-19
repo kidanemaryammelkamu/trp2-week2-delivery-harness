@@ -110,12 +110,12 @@ def test_gate_releases_good_code_and_runs_money_checks_three_times():
         d = product(t, GOOD_POLICY)
         run, _ = fake_run(t)
         checks = gate.normalise_checks(CHECKS_RAW, INTERFACE)
-        old = gate.CHECKS_ROOT
-        gate.CHECKS_ROOT = Path(t) / "checks"
+        old = gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT
+        gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = Path(t) / "checks", Path(t) / "private"
         try:
             out = gate.gate(run, d, "shop", "1.0.0", "abc", checks, "gemma-4-31b-it", None)
         finally:
-            gate.CHECKS_ROOT = old
+            gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = old
         assert out["released"] is True and out["passed"] == 3
         saved = json.loads((Path(t) / "checks/shop/1.0.0/gate.json").read_text())
         assert all(r["runs"] == 3 for r in saved["results"])
@@ -126,16 +126,41 @@ def test_gate_blocks_a_boundary_bug():
         d = product(t, BAD_POLICY)
         run, _ = fake_run(t)
         checks = gate.normalise_checks(CHECKS_RAW, INTERFACE)
-        old = gate.CHECKS_ROOT
-        gate.CHECKS_ROOT = Path(t) / "checks"
+        old = gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT
+        gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = Path(t) / "checks", Path(t) / "private"
         try:
             out = gate.gate(run, d, "shop", "1.0.0", "abc", checks, "gemma-4-31b-it", None)
         finally:
-            gate.CHECKS_ROOT = old
+            gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = old
         assert out["released"] is False
         assert [f["id"] for f in out["failed"]] == ["C2"]  # the day-30 check
         row = json.loads((Path(t) / "l.jsonl").read_text().splitlines()[-1])
         assert row["stage"] == "gate" and row["outcome"].startswith("blocked")
+
+
+def test_checks_stay_private_and_only_their_sha256_is_public():
+    with tempfile.TemporaryDirectory() as t:
+        d = product(t, GOOD_POLICY)
+        run, _ = fake_run(t)
+        checks = gate.normalise_checks(CHECKS_RAW, INTERFACE)
+        old = gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT
+        gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = Path(t) / "checks", Path(t) / "private"
+        try:
+            gate.gate(run, d, "shop", "1.0.0", "abc", checks, "gemma-4-31b-it", None)
+            public = Path(t) / "checks/shop/1.0.0"
+            assert not (public / "checks.json").exists()            # nothing to read in the public repo
+            assert (Path(t) / "private/shop/1.0.0/checks.json").exists()
+            saved = json.loads((public / "gate.json").read_text())
+            assert saved["checks_sha256"] == (public / "checks.sha256").read_text().split()[0]
+            assert gate.load_checks("shop", "1.0.0") == checks       # the gate can read them back
+            (Path(t) / "private/shop/1.0.0/checks.json").write_text("[]")
+            try:                                                     # a swapped file is refused
+                gate.load_checks("shop", "1.0.0")
+                assert False, "a changed checks file must be refused"
+            except ValueError:
+                pass
+        finally:
+            gate.CHECKS_ROOT, gate.PRIVATE_CHECKS_ROOT = old
 
 
 def test_mutation_testing_records_which_check_caught_each_planted_bug():

@@ -83,7 +83,7 @@ for t in tests/test_*.py; do python -m tests.$(basename "$t" .py); done
 |---|---|
 | `harness/` | the harness (`halden/` = the Halden refund desk, `appkit.py` = shared app plumbing, `client_template.py` = starter app) |
 | `tests/` | tests; Halden expected values for E1–E10 are copied from the brief |
-| `checks/` | hidden checks per product and version, with `gate.json` and `mutations.json` (never sent to the builders) |
+| `checks/` | per product and version: `gate.json` (gate results), `mutations.json`, `checks.sha256`. The hidden checks themselves are kept outside this repo (`CHECKS_DIR`, DESIGN.md section 4) |
 | `ledger/` | `stages.jsonl` (every stage run), `model_calls.jsonl` (the app's model calls), `deploys.jsonl` (blue-green steps), `releases.jsonl` (one row per release: run, version, commit, issue, mold sha256) |
 | `trace/` | a saved copy of each product repo's commits and issues (public GitHub API), so `TRACE.md` can be checked from this repo |
 | `conversations/` | per run: orders, discovery questions and answers, the mold, releases |

@@ -63,11 +63,23 @@ only, never the builders' examples or code. It must put a check on **both
 sides of every limit** written in the mold (days, money limits, counts); the
 code counts the coverage and asks once more for any limit left uncovered.
 
-**Where the checks live:** in this **harness** repo under `checks/<product>/<version>/`
-(`checks.json`, `gate.json`, `mutations.json`), never in the product repo the builders
-write to. This repo is public, so a person can read them; the building models cannot:
-the checks travel to the test process on stdin, not as a
-file. They never enter a builder prompt (tested). The gate runs them in a
+**Where the checks live, and who can read them (changed 20 Dec):**
+
+| Who | Can read the checks? | How it is stopped |
+|---|---|---|
+| Builder models (analyse, plan, implement) | No | Checks never enter a builder prompt (tested); builders write only in `SIMHOURS_WORKDIR/products/<product>`, and the checks are not there |
+| The public (this repo on GitHub) | No, from 20 Dec | Checks are in `CHECKS_DIR` (default `../harness-checks`), outside this repo; `.gitignore` blocks `checks/**/checks.json` |
+| The gate (`harness/gate.py`) | Yes | It alone knows `CHECKS_DIR`; it sends the checks to the test process on stdin, never as a file in the product folder |
+| Anyone checking our work | Sees the proof only | `checks/<product>/<version>/` keeps `gate.json` (results, no inputs or expected values), `mutations.json` and `checks.sha256`. `load_checks` refuses a checks file whose sha256 differs, so the checks cannot be swapped unseen |
+
+The next step is a **private checks repo**, readable only with a gate-only
+token (`CHECKS_TOKEN`). The code already pushes `CHECKS_DIR` when it is a
+clone (`push_private_checks`). On 20 Dec the bot's token was refused
+("needs a different OAuth scope"), so the private repo does not exist yet.
+Before 20 Dec the checks were in this public repo, and git history still
+holds them (CLAIMS.md, gap 4).
+
+The gate runs them in a
 separate process; money checks run **3 times** (pass^3). It releases a version
 only when every check passes. Mutation testing then plants small bugs (flipped
 comparisons, changed constants) in a copy of the code and records which check

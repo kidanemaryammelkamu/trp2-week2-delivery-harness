@@ -23,3 +23,6 @@ conversations/check-*
 deliveries/check-*
 deliveries/*/check-*
 deliveries/local/
+
+# hidden checks never go in this public repo (they live in CHECKS_DIR, outside it)
+checks/**/checks.json
