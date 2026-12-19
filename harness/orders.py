@@ -184,7 +184,9 @@ class OrderWorker:
             # 3. Hold: a client with no app of its own waits for a person to say
             #    "release" (state/RELEASE_<order_id>), so its app can be finished
             #    while the virtual clock is frozen. Never past the world's expiry.
-            if app_key(order.get("client_name") or "") is None:
+            #    state/HOLD_ALL (made by a person) holds a KNOWN client too, so its
+            #    app can be fitted to what discovery and the policy pages said.
+            if app_key(order.get("client_name") or "") is None or (STATE / "HOLD_ALL").exists():
                 await self.wait_for_release(order_id, world)
 
             self.door.set_state(order_id, "building", "health", "Health check before release.")

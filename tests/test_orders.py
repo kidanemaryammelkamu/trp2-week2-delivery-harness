@@ -179,6 +179,25 @@ def test_halden_client_is_not_held_and_restart_does_not_ask_again():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_known_client_is_held_when_a_person_asks_for_it():
+    tmp, door, worker = setup(release=False)
+    (orders.STATE / "HOLD_ALL").write_text("")  # a person: hold even a known app
+    door.submit_order({"order_id": "o9", "product_id": "p9", "client_name": "The Larkspur Pantry", "world": WORLD})
+
+    async def go():
+        task = asyncio.create_task(worker.run_new("o9", door.store.get("order", "o9")))
+        await asyncio.sleep(0.3)
+        held = door.order_status({"order_id": "o9"})["stage"]
+        assert "mark_build_complete" not in [t for t, _ in CALLS]
+        (orders.STATE / "RELEASE_o9").write_text("")
+        await asyncio.wait_for(task, 5)
+        return held
+
+    assert asyncio.run(go()) == "hold"
+    assert CALLS[-1][0] == "mark_build_complete"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_unknown_client_is_served_by_safe_desk_never_by_halden():
     tmp, door, worker = setup()
     from harness.apps import SafeDesk
