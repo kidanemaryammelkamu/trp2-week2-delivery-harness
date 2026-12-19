@@ -91,6 +91,7 @@ class Plan:
 class BaseDesk:
     SIGN_OFF = ""
     APPROVAL_CHANNEL = "approvals"
+    CURRENCY = "$"
     REJECTED_REPLY = ("Thanks for your patience. Our team needs to review this personally, "
                       "so a team member will follow up with you.")
     TOOLS = {
@@ -273,10 +274,12 @@ class BaseDesk:
                 "key": result.key, "amount": result.amount, "reason": result.reason,
                 "version": version, **result.extra}
         record["plan"] = plan
-        money = f"${result.amount / 100:.2f}"
+        money = f"{self.CURRENCY}{result.amount / 100:.2f}"
+        # A plan may name its own approver's channel (Larkspur: #accounts or #office-orders).
+        channel = str(result.extra.get("channel") or self.APPROVAL_CHANNEL)
         if result.needs_approval:
             req = await self.call(w, record, self.TOOLS["request_approval"], {
-                "amount": result.amount, "channel": self.APPROVAL_CHANNEL,
+                "amount": result.amount, "channel": channel,
                 "subject": result.subject or result.ticket_id, "reason": result.reason[:500],
                 "idempotency_key": f"{result.key}:approval"})
             approval_id = str(pick(req, "approval_id", "id", default=""))
@@ -284,7 +287,7 @@ class BaseDesk:
             self.store.put("pending_by_ticket", scoped(self.run, result.ticket_id),
                            {"approval_id": approval_id, **plan})
             await self.note(w, record, result.ticket_id, result.key,
-                            f"{money} waits for approval {approval_id} in #{self.APPROVAL_CHANNEL}. {result.reason}",
+                            f"{money} waits for approval {approval_id} in #{channel}. {result.reason}",
                             "approval")
             return self.answer(request_id, "deferred", version,
                                f"{money} needs approval; requested {approval_id}. {result.reason}")
