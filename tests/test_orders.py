@@ -260,6 +260,78 @@ def test_submit_order_calls_the_hook_once():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+class LarkspurWorld:
+    """4 people; Aoife's FIRST connection drops (Larkspur run 1); policy tools exist."""
+    opens: dict = {}
+
+    def __init__(self, world, key="factory"):
+        self.n = sum(LarkspurWorld.opens.values())
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        pass
+
+    async def call(self, tool, args, tries=4):
+        CALLS.append((tool, args))
+        if tool == "ask_person":
+            pid = args["persona_id"]
+            LarkspurWorld.opens[pid] = LarkspurWorld.opens.get(pid, 0) + 1
+            if pid == "aoife" and LarkspurWorld.opens[pid] == 1:
+                raise ConnectionError("connection dropped")
+            return {"reply": f"{pid}: answer {LarkspurWorld.opens[pid]}"}
+        if tool == "policy_list":
+            return {"pages": [{"id": "skips", "title": "Skips"}, {"id": "refunds", "title": "Refunds"}]}
+        if tool == "policy_read":
+            return {"page_id": args["page_id"], "text": "..."}
+        if tool == "kitchen_get_cutoffs":
+            return {"tz": "Europe/Dublin", "cutoffs": []}
+        return {}
+
+
+LARKSPUR_PEOPLE = [{"id": "roisin", "role": "customer-care-lead"}, {"id": "declan", "role": "kitchen-operations"},
+                   {"id": "aoife", "role": "accounts"}, {"id": "tomas", "role": "account-manager"}]
+
+
+def test_each_person_gets_a_fair_share_and_a_dropped_person_is_reconnected():
+    tmp, door, worker = setup()
+    orders.WorldClient = LarkspurWorld
+    orders.CONNECT_WAIT_S = 0.0
+    LarkspurWorld.opens = {}
+    asyncio.run(worker.discover("lk1", {"mcp_url": "x"}, LARKSPUR_PEOPLE, "subscription_skip"))
+    asked = [a["persona_id"] for t, a in CALLS if t == "ask_person"]
+    first_round = asked[:orders.ROUND_ONE_SHARE + 1]  # + Aoife's dropped call
+    per = {p: first_round.count(p) for p in ("roisin", "declan", "aoife", "tomas")}
+    assert per["aoife"] >= 5, per  # reconnected and asked (run 1: zero)
+    lines = (tmp / "conversations" / "lk1" / "questions.jsonl").read_text().splitlines()
+    import json
+    round1 = [json.loads(x) for x in lines if json.loads(x)["round"] == 1]
+    counts = {p: sum(r["persona_id"] == p for r in round1) for p in per}
+    assert max(counts.values()) <= orders.ROUND_ONE_SHARE // 4, counts  # nobody eats the budget
+    assert len(lines) <= orders.MAX_QUESTIONS
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_policy_pages_and_cutoffs_are_saved_once():
+    tmp, door, worker = setup()
+    LarkspurWorld.opens = {}
+    w = LarkspurWorld({})
+    names = {"policy_list", "policy_read", "kitchen_get_cutoffs"}
+    asyncio.run(worker.read_docs("lk2", w, names))
+    asyncio.run(worker.read_docs("lk2", w, names))  # after a restart: not read again
+    import json
+    pol = json.loads((tmp / "conversations" / "lk2" / "policies.json").read_text())
+    assert [p["page_id"] for p in pol["pages"]] == ["skips", "refunds"]
+    assert (tmp / "conversations" / "lk2" / "cutoffs.json").exists()
+    assert [t for t, _ in CALLS].count("policy_list") == 1
+    # a world without these tools: nothing is called, nothing breaks
+    CALLS.clear()
+    asyncio.run(worker.read_docs("lk3", w, {"view"}))
+    assert CALLS == []
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

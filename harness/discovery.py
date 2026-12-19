@@ -87,6 +87,51 @@ ANY_BUSINESS: dict[str, list[str]] = {
 }
 
 
+# Asked FIRST (after a person's own suggested questions) when the client runs a
+# subscription / box business: its tools are subscription_* and kitchen_*.
+# Larkspur run 1 lesson: Halden-style questions (return windows, kits, gift returns)
+# got "Ask me about the kitchen, cutoffs or what goes in a box".
+SUBSCRIPTION: dict[str, list[str]] = {
+    "support": [
+        "Which subscription changes may the app make alone without a person: skip, pause, swap, cancel, address change?",
+        "A customer reports a missing or spoiled item in a box: what should the app do, refund or credit, and how much?",
+        "Which tickets must go to a person, and what status and reply should they get?",
+        "When may a customer cancel, and does a cancel ever need a person or a refund?",
+        "What should the app do when a skip, pause or swap arrives after the packing cutoff?",
+    ],
+    "operations": [
+        "What is the packing cutoff for each delivery day, and what happens to a change made after it?",
+        "What exactly must the weekly packing report contain, for which week, and how should the summary be written?",
+        "Which meals can a customer swap to, and what about allergens?",
+        "Until when can a delivery address be changed for an order?",
+    ],
+    "finance": [
+        "For a missing or spoiled item, do we refund to the card or give store credit, and how is the amount worked out?",
+        "Above what amount must a person approve a refund or credit, and which channel should the app ask in?",
+        "Is there a limit on refunds or credits per order, per customer or per week?",
+        "What should the app do when an approval is rejected?",
+    ],
+    "office": [
+        "What is different for office customers: who may change their orders, and do their changes need a person?",
+        "Do office accounts get refunds, credits or invoices differently from home customers?",
+        "Which office customer requests must always go to you or another person?",
+    ],
+    "other": [
+        "Which subscription changes may the app make alone, and until what cutoff?",
+        "A customer reports a missing or spoiled item: refund or credit, how much, and when does a person approve?",
+    ],
+}
+
+# Office / account-manager people get the office questions (Larkspur's Tomás).
+OFFICE_WORDS = ("office", "account-manager", "key-account")
+
+
+def is_subscription_business(text: str) -> bool:
+    """True when the brief or the tools show a subscription / box business."""
+    t = text.lower()
+    return "subscription" in t or "kitchen_" in t
+
+
 import re
 
 # A reply that does not answer: the person redirects ("Ask me about ..."),
@@ -172,13 +217,22 @@ def follow_ups(records: list[dict], people: list[dict], limit: int) -> list[tupl
     return out
 
 
-def questions_for(person: dict) -> list[str]:
-    """Suggested questions first, then the bank for this person's role, no repeats."""
+def questions_for(person: dict, business: str = "") -> list[str]:
+    """Suggested questions first, then the bank for this person's role, no repeats.
+
+    business: the brief and tool names; for a subscription business the
+    SUBSCRIPTION questions come right after the person's own suggested ones."""
     role = f"{person.get('role', '')} {person.get('display_name', '')}".lower()
     words = set(role.replace("-", " ").replace("·", " ").split())
-    qs: list[str] = [str(q) for q in (person.get("suggested_questions") or [])]
+    sq = person.get("suggested_questions") or []
+    qs: list[str] = [str(q) for q in sq] if isinstance(sq, list) else []
     matched = [g for g, keys in ROLE_WORDS.items()
                if any(k in words or (len(k) > 3 and k in role) for k in keys)]
+    if is_subscription_business(business):
+        office = any(k in role for k in OFFICE_WORDS)
+        groups = ["office"] if office else [g for g in matched if g in SUBSCRIPTION] or ["other"]
+        for g in groups:
+            qs += SUBSCRIPTION[g]
     extra = [q for g in matched or ["other"] for q in ANY_BUSINESS[g]]
     # The most important any-business question goes right after the person's own
     # suggested questions: round 1 stops at its budget, and the end of a list is cut first.

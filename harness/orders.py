@@ -44,6 +44,8 @@ FIRST_VERSION = "1.0.0"
 MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
 ROUND_ONE_SHARE = 40  # round 1 uses at most 40; the rest is kept for round 2 (the gaps)
 DISCOVERY_SECONDS = 420  # our own stop; the order phase has no fixed pace (virtual clock waits)
+CONNECT_TRIES = 3  # reconnect a person whose connection dropped (Larkspur run 1: Aoife got 0)
+CONNECT_WAIT_S = 5.0
 
 
 def log(msg: str) -> None:
@@ -153,9 +155,11 @@ class OrderWorker:
             self.door.set_state(order_id, "discovering", "view", "Reading the client brief.")
             view = await w.call("view", {})
             self._save(order_id, "view.json", view)
-            self._save(order_id, "tools_factory.json", await w.list_tools())
+            tools = await w.list_tools()
+            self._save(order_id, "tools_factory.json", tools)
             people = view.get("personas") or view.get("people") or []
             log(f"order {order_id}: view saved ({len(people)} people)")
+            await self.read_docs(order_id, w, {str(t.get("name")) for t in tools})
 
             # Discovery BEFORE the bell: run 1 asked late and only 3 of 17 requirements counted.
             # After a restart, never ask again: a repeated question earns nothing and
@@ -164,7 +168,9 @@ class OrderWorker:
                 log(f"order {order_id}: questions already asked, not asking again")
             else:
                 self.door.set_state(order_id, "discovering", "ask_person", "Asking the client's people.")
-                await self.discover(order_id, world, people)
+                business = json.dumps(view.get("scenario") or {}) + " " + " ".join(
+                    str(t.get("name")) for t in tools)
+                await self.discover(order_id, world, people, business)
 
             # 2. Build: mold -> product repo + issues -> agent stages -> examiner + gate.
             #    In the BACKGROUND: the free models can take many minutes, and the world
@@ -236,42 +242,80 @@ class OrderWorker:
                 return "auto"
             await asyncio.sleep(HOLD_POLL_S)
 
-    async def discover(self, order_id: str, world: dict, people: list[dict]) -> int:
+    async def read_docs(self, order_id: str, w: Any, tool_names: set[str]) -> None:
+        """Save the client's policy pages and kitchen cutoffs, when the factory
+        token may read them (Larkspur: on the practice copy). Larkspur run 1 never
+        read them. Evidence for the mold; pages can be out of date, so the people's
+        answers still win. A failure here never stops the order."""
+        try:
+            if "policy_list" in tool_names and not (CONVERSATIONS / order_id / "policies.json").exists():
+                listing = await w.call("policy_list", {}, tries=3)
+                pages = listing if isinstance(listing, list) else (
+                    listing.get("pages") or listing.get("policies") or listing.get("items") or [])
+                read = []
+                for p in pages[:20]:
+                    pid = p.get("id") or p.get("page_id") if isinstance(p, dict) else p
+                    if pid and "policy_read" in tool_names:
+                        read.append({"page_id": pid, "page": await w.call("policy_read", {"page_id": pid}, tries=3)})
+                self._save(order_id, "policies.json", {"list": listing, "pages": read, "at": now_iso()})
+                log(f"order {order_id}: {len(read)} policy pages saved")
+            if "kitchen_get_cutoffs" in tool_names and not (CONVERSATIONS / order_id / "cutoffs.json").exists():
+                self._save(order_id, "cutoffs.json", await w.call("kitchen_get_cutoffs", {}, tries=3))
+                log(f"order {order_id}: kitchen cutoffs saved")
+        except Exception as e:
+            log(f"order {order_id}: reading policy pages stopped: {type(e).__name__}: {e}")
+
+    async def discover(self, order_id: str, world: dict, people: list[dict], business: str = "") -> int:
         """Ask every person their questions: people in parallel, each on its own connection.
 
         Stops starting new questions after DISCOVERY_SECONDS so the build phase
         never runs out of time, and never asks more than MAX_QUESTIONS in total.
+        Round 1 gives each person a FAIR SHARE (Larkspur run 1: the fastest person
+        took 16 of 33), and a person whose connection drops is reconnected up to
+        CONNECT_TRIES times (Larkspur run 1: Aoife, accounts, got no question at all).
         """
         started = time.monotonic()
         budget = {"left": min(ROUND_ONE_SHARE, MAX_QUESTIONS)}
         records: list[dict] = []
         roles = {str(p.get("id") or p.get("persona_id")): p.get("role") for p in people}
 
-        async def ask_list(pid: str, questions: list[str], round_no: int) -> int:
+        async def ask_list(pid: str, questions: list[str], round_no: int, cap: int = MAX_QUESTIONS) -> int:
             n = 0
-            try:
-                async with WorldClient(world, "factory") as w:
-                    for question in questions:
-                        if budget["left"] <= 0 or time.monotonic() - started > DISCOVERY_SECONDS:
-                            break
-                        budget["left"] -= 1
-                        try:
-                            res = await w.call("ask_person", {"persona_id": pid, "question": question}, tries=2)
-                            ans = res.get("reply") or res.get("answer") or res
-                        except WorldError as e:
-                            ans = {"error": e.code, "message": e.message}
-                        n += 1
-                        rec = {"persona_id": pid, "role": roles.get(pid), "question": question,
-                               "answer": ans, "round": round_no, "at": now_iso()}
-                        records.append(rec)
-                        self._save(order_id, "questions.jsonl", rec)
-            except Exception as e:  # one person failing must not stop the order
-                log(f"order {order_id}: asking {pid} stopped: {type(e).__name__}: {e}")
+            todo = list(questions)
+            for attempt in range(1, CONNECT_TRIES + 1):
+                try:
+                    async with WorldClient(world, "factory") as w:
+                        while todo:
+                            if (budget["left"] <= 0 or n >= cap
+                                    or time.monotonic() - started > DISCOVERY_SECONDS):
+                                return n
+                            question = todo[0]
+                            try:
+                                res = await w.call("ask_person", {"persona_id": pid, "question": question}, tries=2)
+                                ans = res.get("reply") or res.get("answer") or res
+                            except WorldError as e:
+                                ans = {"error": e.code, "message": e.message}
+                            todo.pop(0)
+                            budget["left"] -= 1
+                            n += 1
+                            rec = {"persona_id": pid, "role": roles.get(pid), "question": question,
+                                   "answer": ans, "round": round_no, "at": now_iso()}
+                            records.append(rec)
+                            self._save(order_id, "questions.jsonl", rec)
+                        return n
+                except Exception as e:  # one person failing must not stop the order
+                    log(f"order {order_id}: asking {pid} stopped (try {attempt}/{CONNECT_TRIES}): "
+                        f"{type(e).__name__}: {e}")
+                    if attempt < CONNECT_TRIES:
+                        await asyncio.sleep(CONNECT_WAIT_S * attempt)
             return n
 
-        # Round 1: each person's own suggested questions, then the bank for their role.
+        # Round 1: each person's own suggested questions, then the bank for their role,
+        # at most a fair share each.
         known = [p for p in people if p.get("id") or p.get("persona_id")]
-        first = await asyncio.gather(*(ask_list(str(p.get("id") or p.get("persona_id")), questions_for(p), 1)
+        share = max(1, budget["left"] // max(1, len(known)))
+        first = await asyncio.gather(*(ask_list(str(p.get("id") or p.get("persona_id")),
+                                                questions_for(p, business), 1, share)
                                        for p in known))
 
         # Round 2: the gaps. Missing rule numbers, and questions nobody answered,

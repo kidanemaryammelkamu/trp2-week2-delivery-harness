@@ -56,6 +56,30 @@ def test_unknown_business_questions_come_early_and_fit_the_limit():
     assert all(len(q) <= 500 for q in qs) and len(qs) == len(set(qs))
 
 
+def test_subscription_business_gets_box_questions_first():
+    """Larkspur run 1: Halden-style questions got 'Ask me about the kitchen, cutoffs or
+    what goes in a box'. A subscription business now gets box questions first."""
+    from harness.discovery import SUBSCRIPTION, questions_for
+    business = "Customers write to skip, pause, cancel ... subscription_skip kitchen_get_cutoffs"
+    care = questions_for({"id": "roisin", "role": "customer-care-lead", "suggested_questions": []}, business)
+    kitchen = questions_for({"id": "declan", "role": "kitchen-operations"}, business)
+    accounts = questions_for({"id": "aoife", "role": "accounts"}, business)
+    office = questions_for({"id": "tomas", "role": "account-manager"}, business)
+    assert care[:len(SUBSCRIPTION["support"])] == SUBSCRIPTION["support"]
+    assert kitchen[0] == SUBSCRIPTION["operations"][0] and "cutoff" in kitchen[0]
+    assert accounts[0] == SUBSCRIPTION["finance"][0]
+    assert office[0] == SUBSCRIPTION["office"][0]  # not the accounts questions again
+    # a refund desk (Halden) is unchanged: no box questions
+    halden = questions_for({"id": "x", "role": "support lead"}, "refund desk payments_refund")
+    assert not any(q in halden for q in SUBSCRIPTION["support"])
+
+
+def test_suggested_questions_given_as_text_are_ignored_not_split():
+    from harness.discovery import questions_for
+    qs = questions_for({"id": "x", "role": "accounts", "suggested_questions": "[]"})
+    assert "[" not in qs and "]" not in qs and qs
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):
