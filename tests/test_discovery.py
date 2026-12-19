@@ -59,16 +59,22 @@ def test_unknown_business_questions_come_early_and_fit_the_limit():
 def test_subscription_business_gets_box_questions_first():
     """Larkspur run 1: Halden-style questions got 'Ask me about the kitchen, cutoffs or
     what goes in a box'. A subscription business now gets box questions first."""
-    from harness.discovery import SUBSCRIPTION, questions_for
+    from harness.discovery import CATCH_ALL, SUBSCRIPTION, questions_for
     business = "Customers write to skip, pause, cancel ... subscription_skip kitchen_get_cutoffs"
     care = questions_for({"id": "roisin", "role": "customer-care-lead", "suggested_questions": []}, business)
     kitchen = questions_for({"id": "declan", "role": "kitchen-operations"}, business)
     accounts = questions_for({"id": "aoife", "role": "accounts"}, business)
     office = questions_for({"id": "tomas", "role": "account-manager"}, business)
-    assert care[:len(SUBSCRIPTION["support"])] == SUBSCRIPTION["support"]
-    assert kitchen[0] == SUBSCRIPTION["operations"][0] and "cutoff" in kitchen[0]
-    assert accounts[0] == SUBSCRIPTION["finance"][0]
-    assert office[0] == SUBSCRIPTION["office"][0]  # not the accounts questions again
+    # run 2: an open "what do new staff get wrong" question first, then the box questions
+    assert care[0] == CATCH_ALL[0]
+    assert care[1:1 + len(SUBSCRIPTION["support"])] == SUBSCRIPTION["support"]
+    assert kitchen[1] == SUBSCRIPTION["operations"][0] and "cutoff" in kitchen[1]
+    assert accounts[1] == SUBSCRIPTION["finance"][0]
+    assert office[1] == SUBSCRIPTION["office"][0]  # not the accounts questions again
+    for person in (care, kitchen, accounts, office):
+        assert CATCH_ALL[1] in person
+        # run 2: returns-desk questions taught a meal-box business nothing
+        assert not any(w in q.lower() for q in person for w in ("gift", "final-sale", "return window"))
     # a refund desk (Halden) is unchanged: no box questions
     halden = questions_for({"id": "x", "role": "support lead"}, "refund desk payments_refund")
     assert not any(q in halden for q in SUBSCRIPTION["support"])

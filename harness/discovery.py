@@ -98,29 +98,47 @@ SUBSCRIPTION: dict[str, list[str]] = {
         "Which tickets must go to a person, and what status and reply should they get?",
         "When may a customer cancel, and does a cancel ever need a person or a refund?",
         "What should the app do when a skip, pause or swap arrives after the packing cutoff?",
+        "How should replies be signed, and what tone and length should they have?",
+        "What should the app do with a ticket that gives no order number, or an order that is not theirs?",
+        "If a customer is angry, threatens a chargeback or a lawyer, or mentions their health, what should happen?",
     ],
     "operations": [
         "What is the packing cutoff for each delivery day, and what happens to a change made after it?",
         "What exactly must the weekly packing report contain, for which week, and how should the summary be written?",
         "Which meals can a customer swap to, and what about allergens?",
         "Until when can a delivery address be changed for an order?",
+        "What goes in a box, and what should the app do when a customer says an item was replaced or substituted?",
+        "Are there other delivery days than Tuesday, Thursday and Saturday, and what are their cutoffs?",
+        "How should a pause be counted: from which week, and does the customer get a reminder before it ends?",
     ],
     "finance": [
         "For a missing or spoiled item, do we refund to the card or give store credit, and how is the amount worked out?",
         "Above what amount must a person approve a refund or credit, and which channel should the app ask in?",
         "Is there a limit on refunds or credits per order, per customer or per week?",
         "What should the app do when an approval is rejected?",
+        "Should a refund for a missing meal ever include the delivery and packing fee?",
+        "If an item was already refunded or credited once, what should the app do with a second request for it?",
+        "Does the approval limit count per ticket, per order or per customer?",
     ],
     "office": [
         "What is different for office customers: who may change their orders, and do their changes need a person?",
         "Do office accounts get refunds, credits or invoices differently from home customers?",
         "Which office customer requests must always go to you or another person?",
+        "Do office orders have different cutoffs, minimum orders or delivery days?",
+        "Who at an office customer may ask for changes or refunds?",
     ],
     "other": [
         "Which subscription changes may the app make alone, and until what cutoff?",
         "A customer reports a missing or spoiled item: refund or credit, how much, and when does a person approve?",
     ],
 }
+
+# Asked of every person in a subscription business, right after their own questions:
+# open questions surface rules nobody thought to ask about (run 2 missed 1 of 7 requirements).
+CATCH_ALL = [
+    "What rule do new staff most often get wrong in your area?",
+    "What else must the app know about your area that we have not asked?",
+]
 
 # Office / account-manager people get the office questions (Larkspur's Tomás).
 OFFICE_WORDS = ("office", "account-manager", "key-account")
@@ -231,8 +249,14 @@ def questions_for(person: dict, business: str = "") -> list[str]:
     if is_subscription_business(business):
         office = any(k in role for k in OFFICE_WORDS)
         groups = ["office"] if office else [g for g in matched if g in SUBSCRIPTION] or ["other"]
+        qs += CATCH_ALL[:1]
         for g in groups:
             qs += SUBSCRIPTION[g]
+        qs += CATCH_ALL[1:]
+        # Run 2: the returns-desk bank (gift returns, final sale, return window) used ~20 of
+        # 60 questions and taught nothing to a meal-box business. Only the any-business ones stay.
+        qs += [q for g in matched or ["other"] for q in ANY_BUSINESS[g]]
+        return dedupe(qs)
     extra = [q for g in matched or ["other"] for q in ANY_BUSINESS[g]]
     # The most important any-business question goes right after the person's own
     # suggested questions: round 1 stops at its budget, and the end of a list is cut first.
@@ -242,6 +266,11 @@ def questions_for(person: dict, business: str = "") -> list[str]:
     if not matched:
         qs += GENERIC
     qs += extra[1:]
+    return dedupe(qs)
+
+
+def dedupe(qs: list[str]) -> list[str]:
+    """No question twice (case and spaces ignored), each at most 500 characters."""
     seen: set[str] = set()
     out = []
     for q in qs:
