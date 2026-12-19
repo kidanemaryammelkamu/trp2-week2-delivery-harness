@@ -26,7 +26,10 @@ CALL_TIMEOUT = 12  # seconds per world call before we retry
 SLOW_CALL_TIMEOUT = 45  # people answer slowly (ask_person)
 SLOW_WORLD_TOOLS = {"ask_person", "view", "mark_build_complete", "report_change_live"}
 
-RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate")
+RETRYABLE = ("503", "502", "504", "timeout", "temporarily", "unavailable", "rate",
+             # 19 Dec: under load Sim Hours answered "Internal server error", "server is busy",
+             # "the relay failed; try again" and empty errors; the program team said retry them.
+             "internal", "server error", "busy", "try again")
 # Keep retrying a busy service for this long. A delivery has 60 s (contract guide,
 # deliver row), and one ticket makes several calls, so one call gets at most 25 s.
 RETRY_BUDGET_S = 25.0
@@ -60,6 +63,8 @@ def unwrap(data: dict, is_error: bool) -> tuple[bool, dict, str, str]:
         if not data.get("ok"):
             err = data.get("error")
             err = err if isinstance(err, dict) else {"code": "error", "message": str(err)}
+            if not err.get("code") and not str(err.get("message") or "").strip():
+                return False, {}, "empty_error", ""  # server overload, not a real answer (19 Dec)
             return False, {}, str(err.get("code") or "error"), str(err.get("message") or err)
         data = data.get("data")
     if isinstance(data, dict) and "response" in data and "status" in data:
@@ -155,7 +160,7 @@ class WorldClient:
             ok, data, code, text = unwrap(tool_json(result), bool(getattr(result, "is_error", False)))
             if ok:
                 return data
-            retryable = any(w in f"{code} {text}".lower() for w in RETRYABLE)
+            retryable = code == "empty_error" or any(w in f"{code} {text}".lower() for w in RETRYABLE)
             time_left = budget_s - (time.monotonic() - start)
             if retryable and attempt < tries and time_left > wait:
                 await asyncio.sleep(_jitter(wait))

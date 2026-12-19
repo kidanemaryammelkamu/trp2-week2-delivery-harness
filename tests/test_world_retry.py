@@ -29,21 +29,22 @@ world_mod.time.monotonic = lambda: CLOCK["now"]
 
 
 class FakeSession:
-    def __init__(self, busy_times, after=GOOD):
+    def __init__(self, busy_times, after=GOOD, busy=BUSY):
         self.busy_times = busy_times
         self.after = after
+        self.busy = busy
         self.calls = 0
 
     async def call_tool(self, tool, args, read_timeout_seconds=None):
         self.calls += 1
-        body = BUSY if self.calls <= self.busy_times else self.after
+        body = self.busy if self.calls <= self.busy_times else self.after
         return SimpleNamespace(structured_content=body, is_error=False)
 
 
-def make_client(busy_times, after=GOOD):
+def make_client(busy_times, after=GOOD, busy=BUSY):
     CLOCK["now"] = 0.0
     c = WorldClient({"mcp_url": "https://x", "factory_token": "t"})
-    c.session = FakeSession(busy_times, after)
+    c.session = FakeSession(busy_times, after, busy)
     return c
 
 
@@ -74,6 +75,17 @@ def test_not_busy_errors_are_not_retried():
     except WorldError as e:
         assert e.code == "not_found"
     assert c.session.calls == 1
+
+
+def test_empty_and_internal_errors_are_retried():
+    # 19 Dec: under load Sim Hours answered {"code": 0, "message": ""} and "Internal server error";
+    # the program team said these are overload, to be retried, not "not found".
+    for busy in ({"ok": False, "data": None, "error": {"code": 0, "message": ""}},
+                 {"ok": False, "data": None, "error": {"code": "", "message": "Internal server error"}},
+                 {"ok": False, "data": None, "error": {"code": "internal", "message": "the relay failed; try again"}}):
+        c = make_client(busy_times=2, busy=busy)
+        data = asyncio.run(c.call("helpdesk_get_ticket", {"ticket_id": "TK-122"}))
+        assert data["ticket"]["id"] == "TK-122" and c.session.calls == 3, busy
 
 
 if __name__ == "__main__":
