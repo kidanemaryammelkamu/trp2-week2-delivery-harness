@@ -4,9 +4,9 @@ A delivery harness takes a client's request from a conversation to a running, ch
 
 It is the **Factory contract v1** front door for Sim Hours over the **Relay transport**: the harness connects out to Sim Hours, so my laptop needs no public address.
 
-Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what I claim, the evidence, the known gaps) · [RESULTS.md](RESULTS.md) and [RELEASES.md](RELEASES.md) (generated from the records).
+Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what I claim, the evidence, the known gaps) · [TRACE.md](TRACE.md) (each release traced: commit, issue, mold, stage runs, deploy) · [RESULTS.md](RESULTS.md) and [RELEASES.md](RELEASES.md) (generated from the records).
 
-## Status (19 Dec 2026, after the Friday client's run)
+## Status (20 Dec 2026; submitted run: Larkspur Pantry run 6, score 94)
 
 | Part | State |
 |---|---|
