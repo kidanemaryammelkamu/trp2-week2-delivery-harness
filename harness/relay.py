@@ -28,7 +28,7 @@ from .front_door import RETRY_EVERY_S, FrontDoor, ToolError, redact
 from .mcp_util import tool_json
 from .store import STATE_DIR, Store
 
-POLLERS = 3  # Sim Hours allows at most 4 concurrent polls
+POLLERS = 4  # Sim Hours allows at most 4 concurrent polls (run 2: 3 was not enough)
 SLOW_TOOLS = {"deliver"}  # these get an ack before we start working
 
 LOG_FILE = STATE_DIR / "relay.log"
@@ -70,7 +70,7 @@ class RelayWorker:
                 why = "; ".join(f"{type(e).__name__}: {e}" for e in inner) if inner else f"{type(exc).__name__}: {exc}"
                 log(f"relay connection lost: {why[:300]}; retry in {backoff}s")
                 await asyncio.sleep(backoff)
-                backoff = min(backoff * 2, 30)
+                backoff = min(backoff * 2, 2)  # run 2: up to 30 s offline lost deliveries
 
     async def _retry_loop(self) -> None:
         """The "call back" board: deliveries an outage stopped are tried again every minute.
