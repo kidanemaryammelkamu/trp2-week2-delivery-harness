@@ -34,6 +34,7 @@ SLOW_TOOLS = {"deliver"}  # these get an ack before we start working
 # Answered on the event loop at once, never queued behind busy deliveries in the thread
 # pool: Sim Hours drops an order (or change order) not answered within 10 s (19 Dec).
 FAST_TOOLS = {"submit_order", "describe", "order_status"}
+POLL_FAILS_BEFORE_RECONNECT = 3
 
 LOG_FILE = STATE_DIR / "relay.log"
 
@@ -44,6 +45,14 @@ def log(msg: str) -> None:
     STATE_DIR.mkdir(exist_ok=True)
     with open(LOG_FILE, "a", encoding="utf-8") as f:
         f.write(line + "\n")
+
+
+def leaf_errors(exc: BaseException) -> list[BaseException]:
+    """The real errors inside (nested) ExceptionGroups, for the log."""
+    inner = getattr(exc, "exceptions", None)
+    if not inner:
+        return [exc]
+    return [leaf for e in inner for leaf in leaf_errors(e)]
 
 
 class RelayWorker:
@@ -73,8 +82,7 @@ class RelayWorker:
             except Exception as exc:  # network drop, server restart, ...
                 if self.connected_at and time.monotonic() - self.connected_at >= 10:
                     backoff = 1  # it worked for a while: reconnect at once, do not keep growing
-                inner = getattr(exc, "exceptions", None)
-                why = "; ".join(f"{type(e).__name__}: {e}" for e in inner) if inner else f"{type(exc).__name__}: {exc}"
+                why = "; ".join(f"{type(e).__name__}: {e}" for e in leaf_errors(exc))
                 wait = backoff + random.uniform(0, backoff / 2)  # growing waits with a little randomness
                 log(f"relay connection lost: {why[:300]}; retry in {wait:.1f}s")
                 await asyncio.sleep(wait)
@@ -112,8 +120,21 @@ class RelayWorker:
 
     # ---- polling ----------------------------------------------------------
     async def _poll(self, n: int) -> None:
+        fails = 0
         while not self.stop.is_set():
-            got = await self._call("endpoint_inbox_next", {"wait_s": 20}, timeout=35)
+            try:
+                got = await self._call("endpoint_inbox_next", {"wait_s": 20}, timeout=35)
+                fails = 0
+            except Exception as e:
+                # 19 Dec run 4: one slow poll tore the whole line down, and the run's only
+                # submit_order arrived while we were reconnecting. Now a poll that fails is
+                # simply asked again on the same line; only 3 failures in a row reconnect.
+                fails += 1
+                if fails >= POLL_FAILS_BEFORE_RECONNECT:
+                    raise
+                log(f"poller {n}: {type(e).__name__}: {str(e)[:120]}; asking again on the same line")
+                await asyncio.sleep(1)
+                continue
             item = got.get("item")
             if item:
                 asyncio.create_task(self._handle(item))
