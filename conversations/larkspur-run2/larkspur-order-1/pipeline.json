@@ -1,0 +1,153 @@
+{
+  "run_id": "01a28d2c-9075-7725-9bd7-f45c34381531",
+  "steps": [
+    {
+      "step": "mold",
+      "ok": true,
+      "s": 0.1,
+      "result": {
+        "client": "Larkspur Pantry",
+        "rules": 0,
+        "missing_rules": [],
+        "facts": 7,
+        "defaults": 10,
+        "unanswered": 10
+      }
+    },
+    {
+      "step": "build",
+      "ok": true,
+      "s": 172.9,
+      "result": {
+        "commit": "fd071e84152847e4937c9b1fcbaa1b9dfd90046c",
+        "files": [
+          "INTERFACE.json",
+          "PLAN.json",
+          "app/policy.py"
+        ],
+        "evaluate": {
+          "passed": 0,
+          "total": 1,
+          "failed": [
+            {
+              "rule": "Every money movement waits for a person's approval, non-monetary routine requests can be handled.",
+              "got": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          ]
+        },
+        "model_calls": 3,
+        "repo": "https://github.com/kidan-harness-bot/larkspur-pantry",
+        "github_calls": 6
+      }
+    },
+    {
+      "step": "gate",
+      "ok": true,
+      "s": 124.0,
+      "result": {
+        "released": false,
+        "passed": 0,
+        "total": 10,
+        "failed": [
+          {
+            "id": "C1",
+            "rule": "missing_item",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C2",
+            "rule": "spoiled_item_with_photo",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C3",
+            "rule": "spoiled_item_without_photo",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C4",
+            "rule": "large_refund_approval",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C5",
+            "rule": "large_refund_boundary",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C6",
+            "rule": "office_customer_approval",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C7",
+            "rule": "unknown_request",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C8",
+            "rule": "already_refunded",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C9",
+            "rule": "unclear_ticket",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          },
+          {
+            "id": "C10",
+            "rule": "gift_returns",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 4 required positional arguments: 'paid_cents', 'already_refunded_cents', 'reason', and 'unused'\")"
+            }
+          }
+        ],
+        "mutants": 0,
+        "mutants_caught": 0,
+        "examiner_independent": true,
+        "saved_to": "D:/trp2-week2-delivery-harness/checks/larkspur-pantry/0.1.0",
+        "boundary_limits_covered": "0/0",
+        "examiner_model": "gemini-3.5-flash-lite",
+        "model_calls": 1
+      }
+    }
+  ]
+}

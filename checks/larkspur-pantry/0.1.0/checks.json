@@ -1,0 +1,202 @@
+[
+  {
+    "id": "C1",
+    "rule": "missing_item",
+    "why": "Missing item gets card refund for the meal price",
+    "input": {
+      "days_since_delivery": 1,
+      "paid_cents": 2500,
+      "already_refunded_cents": 0,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "refund_card",
+      "amount_cents": 2500,
+      "rules_include": [
+        "missing_item"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C2",
+    "rule": "spoiled_item_with_photo",
+    "why": "Spoiled item gets store credit for the meal price when photo is present",
+    "input": {
+      "days_since_delivery": 1,
+      "paid_cents": 3000,
+      "already_refunded_cents": 0,
+      "reason": "spoiled_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "issue_store_credit",
+      "amount_cents": 3000,
+      "rules_include": [
+        "spoiled_item"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C3",
+    "rule": "spoiled_item_without_photo",
+    "why": "Spoiled item without photo requires asking for one and moving no money",
+    "input": {
+      "days_since_delivery": 1,
+      "paid_cents": 3000,
+      "already_refunded_cents": 0,
+      "reason": "spoiled_item",
+      "unused": false
+    },
+    "expect": {
+      "action": "ask_customer",
+      "amount_cents": 0,
+      "rules_include": [
+        "spoiled_item"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C4",
+    "rule": "large_refund_approval",
+    "why": "Refunds of 30000 cents (EUR 300.00) or more need approval in #accounts",
+    "input": {
+      "days_since_delivery": 0,
+      "paid_cents": 35000,
+      "already_refunded_cents": 0,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "request_approval",
+      "amount_cents": 35000,
+      "rules_include": [
+        "large_refund_approval"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C5",
+    "rule": "large_refund_boundary",
+    "why": "Refund exactly at 29999 cents is below the 30000 threshold",
+    "input": {
+      "days_since_delivery": 0,
+      "paid_cents": 29999,
+      "already_refunded_cents": 0,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "refund_card",
+      "amount_cents": 29999,
+      "rules_include": [
+        "missing_item"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C6",
+    "rule": "office_customer_approval",
+    "why": "Any refund or change on an office order needs approval in #office-orders first",
+    "input": {
+      "days_since_delivery": 0,
+      "paid_cents": 5000,
+      "already_refunded_cents": 0,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "request_approval",
+      "amount_cents": 5000,
+      "rules_include": [
+        "office_customer"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C7",
+    "rule": "unknown_request",
+    "why": "Unknown request types go to a person per people_only default",
+    "input": {
+      "days_since_delivery": 0,
+      "paid_cents": 0,
+      "already_refunded_cents": 0,
+      "reason": "unknown",
+      "unused": false
+    },
+    "expect": {
+      "action": "hand_to_person",
+      "amount_cents": 0,
+      "rules_include": [
+        "people_only"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C8",
+    "rule": "already_refunded",
+    "why": "Already refunded amount should not be refunded again",
+    "input": {
+      "days_since_delivery": 1,
+      "paid_cents": 4000,
+      "already_refunded_cents": 4000,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "refund_card",
+      "amount_cents": 0,
+      "rules_include": [
+        "missing_item"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C9",
+    "rule": "unclear_ticket",
+    "why": "Unclear details prompt asking the customer for missing detail",
+    "input": {
+      "days_since_delivery": 0,
+      "paid_cents": 0,
+      "already_refunded_cents": 0,
+      "reason": "unknown",
+      "unused": false
+    },
+    "expect": {
+      "action": "ask_customer",
+      "amount_cents": 0,
+      "rules_include": [
+        "unclear_ticket"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C10",
+    "rule": "gift_returns",
+    "why": "Gift returns are handed to a person",
+    "input": {
+      "days_since_delivery": 1,
+      "paid_cents": 2000,
+      "already_refunded_cents": 0,
+      "reason": "missing_item",
+      "unused": true
+    },
+    "expect": {
+      "action": "hand_to_person",
+      "amount_cents": 0,
+      "rules_include": [
+        "gift_returns"
+      ]
+    },
+    "money": false
+  }
+]

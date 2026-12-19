@@ -1,0 +1,142 @@
+{
+  "request_id": "LK-24",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-03-10T17:00:00Z",
+  "payload": {
+    "order_id": "LKO-24",
+    "ticket_id": "LK-24"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-24"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Missing meal in LKO-24, 12.50.",
+        "ticket": {
+          "id": "LK-24",
+          "customer": "cust-lko-24",
+          "order_id": "LKO-24",
+          "channel": "email",
+          "kind": "message",
+          "text": "Missing meal in LKO-24, 12.50.",
+          "status": "open"
+        },
+        "ticket_id": "LK-24"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-24"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-24",
+          "customer": "cust-lko-24",
+          "total": 5900,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-24 delivery address",
+          "lines": [
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "9.00",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "order_id": "LKO-24",
+        "amount": 1250,
+        "reason": "Ticket LK-24: missing meal",
+        "idempotency_key": "LK-24:refund"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_8",
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry about your meal. We've refunded €12.50 to your card.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-24",
+        "idempotency_key": "LK-24:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "LK-24",
+        "idempotency_key": "LK-24:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-19T08:26:57+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-24",
+    "customer": "cust-lko-24",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 1250,
+    "approval": false,
+    "version": "1.1.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_refund",
+        "args": {
+          "order_id": "LKO-24",
+          "amount": 1250,
+          "reason": "Ticket LK-24: missing meal",
+          "idempotency_key": "LK-24:refund"
+        }
+      }
+    ],
+    "reply": "We're sorry about your meal. We've refunded €12.50 to your card.",
+    "ticket_id": "LK-24",
+    "key": "<redacted>",
+    "amount": 1250,
+    "reason": "Refund €12.50 for a missing meal.",
+    "version": "1.1.0"
+  },
+  "answer": {
+    "request_id": "LK-24",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Done: We're sorry about your meal. We've refunded €12.50 to your card."
+  },
+  "ms": 2483
+}

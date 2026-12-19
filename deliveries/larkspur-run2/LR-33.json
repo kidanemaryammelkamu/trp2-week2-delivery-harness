@@ -1,0 +1,96 @@
+{
+  "request_id": "LR-33",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T18:22:00Z",
+  "payload": {
+    "order_id": "LRO-33",
+    "ticket_id": "LR-33"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LR-33"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Please pause my subscription for two weeks.",
+        "ticket": {
+          "kind": "pause",
+          "text": "",
+          "status": "open",
+          "customer": "cust-LR33",
+          "order_id": "LRO-33"
+        },
+        "ticket_id": "LR-33"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LRO-33"
+      },
+      "result": {
+        "order": {
+          "tz": "Europe/Dublin",
+          "total": 7821,
+          "customer": "cust-LR33",
+          "gift_card": false,
+          "final_sale": false,
+          "delivered_at": "2026-03-06T10:00"
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Thanks for getting in touch. One of our team is looking at this now and will sort it out for you today.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LR-33",
+        "idempotency_key": "LR-33:reply:person"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "open",
+        "ticket_id": "LR-33",
+        "idempotency_key": "LR-33:status:open"
+      },
+      "result": {
+        "ok": true,
+        "status": "open"
+      }
+    }
+  ],
+  "at": "2026-12-19T08:02:36+00:00",
+  "request": "pause",
+  "facts": {
+    "order_id": "LRO-33",
+    "customer": "cust-LR33",
+    "subscription_id": ""
+  },
+  "notes": [
+    {
+      "ticket_id": "LR-33",
+      "tag": "person",
+      "text": "Handed to a person: pause: the world did not give the subscription or its delivery day."
+    }
+  ],
+  "decision": {
+    "action": "hand_to_person",
+    "why": "pause: the world did not give the subscription or its delivery day."
+  },
+  "answer": {
+    "request_id": "LR-33",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Handed to a person: pause: the world did not give the subscription or its delivery day."
+  },
+  "ms": 2797
+}

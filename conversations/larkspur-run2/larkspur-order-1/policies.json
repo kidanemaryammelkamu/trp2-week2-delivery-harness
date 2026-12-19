@@ -1,0 +1,39 @@
+{
+  "list": {
+    "pages": [
+      {
+        "id": "allergens",
+        "title": "Allergens",
+        "updated": "2026-02-01"
+      },
+      {
+        "id": "changes",
+        "title": "Changing your box",
+        "updated": "2025-09-14"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "page_id": "allergens",
+      "page": {
+        "page": {
+          "title": "Allergens",
+          "updated": "2026-02-01",
+          "text": "Tell us your allergens in your account; we never pack a meal containing one of them."
+        }
+      }
+    },
+    {
+      "page_id": "changes",
+      "page": {
+        "page": {
+          "title": "Changing your box",
+          "updated": "2025-09-14",
+          "text": "You can skip, pause or change your box up to 48 hours before your delivery day. Missing or damaged items are refunded to your card; contact us within 7 days."
+        }
+      }
+    }
+  ],
+  "at": "2026-12-19T07:20:40+00:00"
+}
