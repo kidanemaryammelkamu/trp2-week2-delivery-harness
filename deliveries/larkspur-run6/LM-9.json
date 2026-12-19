@@ -1,0 +1,97 @@
+{
+  "request_id": "LM-9",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T08:42:00Z",
+  "payload": {
+    "order_id": "LMO-9",
+    "ticket_id": "LM-9"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LM-9"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 1,
+        "text": "Please pause my subscription for two weeks.",
+        "ticket": {
+          "kind": "pause",
+          "text": "",
+          "status": "open",
+          "customer": "cust-LM9",
+          "order_id": "LMO-9"
+        },
+        "ticket_id": "LM-9"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LMO-9"
+      },
+      "result": {
+        "order": {
+          "tz": "Europe/Dublin",
+          "total": 8133,
+          "customer": "cust-LM9",
+          "gift_card": false,
+          "final_sale": false,
+          "delivered_at": "2026-03-10T10:00"
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Thanks for getting in touch. One of our team is looking at this now and will sort it out for you today.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LM-9",
+        "idempotency_key": "LM-9:reply:person"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "open",
+        "ticket_id": "LM-9",
+        "idempotency_key": "LM-9:status:open"
+      },
+      "result": {
+        "ok": true,
+        "status": "open"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:55:46+00:00",
+  "request": "pause",
+  "facts": {
+    "order_id": "LMO-9",
+    "customer": "cust-LM9",
+    "subscription_id": ""
+  },
+  "notes": [
+    {
+      "ticket_id": "LM-9",
+      "tag": "person",
+      "text": "Handed to a person: pause: the world did not give the subscription or its delivery day."
+    }
+  ],
+  "decision": {
+    "action": "hand_to_person",
+    "why": "pause: the world did not give the subscription or its delivery day."
+  },
+  "retry_try": 8,
+  "answer": {
+    "request_id": "LM-9",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Handed to a person: pause: the world did not give the subscription or its delivery day."
+  },
+  "ms": 2875
+}

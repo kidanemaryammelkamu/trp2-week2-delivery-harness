@@ -1,0 +1,19 @@
+{
+  "request_id": "again-LK-21",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-03-12T07:24:00Z",
+  "payload": {
+    "order_id": "LKO-21",
+    "ticket_id": "LK-21"
+  },
+  "steps": [],
+  "at": "2026-12-19T16:39:33+00:00",
+  "answer": {
+    "request_id": "again-LK-21",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: €37.50 needs approval; requested ap_3. Refund €37.50 for a missing meal."
+  },
+  "ms": 0
+}

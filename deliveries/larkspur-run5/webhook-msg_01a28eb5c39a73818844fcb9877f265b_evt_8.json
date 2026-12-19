@@ -1,0 +1,61 @@
+{
+  "request_id": "webhook-msg_01a28eb5c39a73818844fcb9877f265b_evt_8",
+  "kind": "approval.decided",
+  "version": "1.0.0",
+  "virtual_now": null,
+  "payload": {
+    "by": "aoife",
+    "amount": 30001,
+    "subject": "LK-5",
+    "decision": "approved",
+    "approval_id": "ap_1"
+  },
+  "steps": [
+    {
+      "tool": "payments_refund",
+      "args": {
+        "order_id": "LKO-5",
+        "amount": 30001,
+        "reason": "Ticket LK-5: box that never arrived",
+        "idempotency_key": "LK-5:refund"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_11",
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry about your box. We've refunded €300.01 to your card.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-5",
+        "idempotency_key": "LK-5:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "LK-5",
+        "idempotency_key": "LK-5:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-19T14:37:21+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a28eb5c39a73818844fcb9877f265b_evt_8",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Approved: We're sorry about your box. We've refunded €300.01 to your card."
+  },
+  "ms": 5405
+}

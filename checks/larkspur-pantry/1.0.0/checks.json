@@ -1,0 +1,326 @@
+[
+  {
+    "id": "C1",
+    "rule": "missing_item_refund",
+    "why": "Missing items are refunded to card at meal's price",
+    "input": {
+      "customer_id": "home-1",
+      "is_office_customer": false,
+      "request_type": "missing_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "missing",
+      "has_photo": false,
+      "meal_price_cents": 1200,
+      "allergen_conflict": false,
+      "requested_amount_cents": 1200
+    },
+    "expect": {
+      "action": "refund",
+      "amount_cents": 1200,
+      "rules_include": [
+        "missing_item_refund"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C2",
+    "rule": "spoiled_item_credit_photo",
+    "why": "Spoiled items get store credit with a photo",
+    "input": {
+      "customer_id": "home-2",
+      "is_office_customer": false,
+      "request_type": "spoiled_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "spoiled",
+      "has_photo": true,
+      "meal_price_cents": 1500,
+      "allergen_conflict": false,
+      "requested_amount_cents": 1500
+    },
+    "expect": {
+      "action": "credit",
+      "amount_cents": 1500,
+      "rules_include": [
+        "spoiled_item_credit_photo"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C3",
+    "rule": "spoiled_item_no_photo",
+    "why": "Spoiled items without a photo ask for one and move no money",
+    "input": {
+      "customer_id": "home-3",
+      "is_office_customer": false,
+      "request_type": "spoiled_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "spoiled",
+      "has_photo": false,
+      "meal_price_cents": 1500,
+      "allergen_conflict": false,
+      "requested_amount_cents": 1500
+    },
+    "expect": {
+      "action": "pending",
+      "amount_cents": 0,
+      "rules_include": [
+        "spoiled_item_no_photo"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C4",
+    "rule": "office_approval",
+    "why": "Office customers need approval in #office-orders",
+    "input": {
+      "customer_id": "office-1",
+      "is_office_customer": true,
+      "request_type": "missing_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "missing",
+      "has_photo": false,
+      "meal_price_cents": 1200,
+      "allergen_conflict": false,
+      "requested_amount_cents": 1200
+    },
+    "expect": {
+      "action": "pending_approval",
+      "amount_cents": 1200,
+      "rules_include": [
+        "office_approval"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C5",
+    "rule": "large_refund_approval",
+    "why": "Refunds of 300 euro or more need accounts approval",
+    "input": {
+      "customer_id": "home-4",
+      "is_office_customer": false,
+      "request_type": "missing_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "missing",
+      "has_photo": false,
+      "meal_price_cents": 30000,
+      "allergen_conflict": false,
+      "requested_amount_cents": 30000
+    },
+    "expect": {
+      "action": "pending_approval",
+      "amount_cents": 30000,
+      "rules_include": [
+        "large_refund_approval"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C6",
+    "rule": "allergen_swap_refusal",
+    "why": "Refuse swap if it contains an allergen",
+    "input": {
+      "customer_id": "home-5",
+      "is_office_customer": false,
+      "request_type": "swap",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 3,
+      "hours_until_cutoff": 10,
+      "is_after_cutoff": false,
+      "item_issue": "none",
+      "has_photo": false,
+      "meal_price_cents": 0,
+      "allergen_conflict": true,
+      "requested_amount_cents": 0
+    },
+    "expect": {
+      "action": "refuse",
+      "amount_cents": 0,
+      "rules_include": [
+        "allergen_swap_refusal"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C7",
+    "rule": "cutoff_next_week",
+    "why": "Change after cutoff applies to following week",
+    "input": {
+      "customer_id": "home-6",
+      "is_office_customer": false,
+      "request_type": "skip",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": -2,
+      "is_after_cutoff": true,
+      "item_issue": "none",
+      "has_photo": false,
+      "meal_price_cents": 0,
+      "allergen_conflict": false,
+      "requested_amount_cents": 0
+    },
+    "expect": {
+      "action": "defer_next_week",
+      "amount_cents": 0,
+      "rules_include": [
+        "cutoff_next_week"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C8",
+    "rule": "large_refund_boundary",
+    "why": "Refunds exactly at 300 euro need approval",
+    "input": {
+      "customer_id": "home-7",
+      "is_office_customer": false,
+      "request_type": "missing_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "missing",
+      "has_photo": false,
+      "meal_price_cents": 30000,
+      "allergen_conflict": false,
+      "requested_amount_cents": 30000
+    },
+    "expect": {
+      "action": "pending_approval",
+      "amount_cents": 30000,
+      "rules_include": [
+        "large_refund_approval"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C9",
+    "rule": "large_refund_just_under",
+    "why": "Refunds just under 300 euro do not need accounts approval",
+    "input": {
+      "customer_id": "home-8",
+      "is_office_customer": false,
+      "request_type": "missing_item",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 1,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "missing",
+      "has_photo": false,
+      "meal_price_cents": 29999,
+      "allergen_conflict": false,
+      "requested_amount_cents": 29999
+    },
+    "expect": {
+      "action": "refund",
+      "amount_cents": 29999,
+      "rules_include": [
+        "missing_item_refund"
+      ]
+    },
+    "money": true
+  },
+  {
+    "id": "C10",
+    "rule": "cutoff_boundary_before",
+    "why": "Change right before cutoff is processed normally",
+    "input": {
+      "customer_id": "home-9",
+      "is_office_customer": false,
+      "request_type": "skip",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 2,
+      "hours_until_cutoff": 1,
+      "is_after_cutoff": false,
+      "item_issue": "none",
+      "has_photo": false,
+      "meal_price_cents": 0,
+      "allergen_conflict": false,
+      "requested_amount_cents": 0
+    },
+    "expect": {
+      "action": "process",
+      "amount_cents": 0,
+      "rules_include": [
+        "cutoff_boundary_before"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C11",
+    "rule": "cutoff_boundary_after",
+    "why": "Change right after cutoff applies to following week",
+    "input": {
+      "customer_id": "home-10",
+      "is_office_customer": false,
+      "request_type": "skip",
+      "delivery_day": "Tuesday",
+      "days_until_delivery": 2,
+      "hours_until_cutoff": -1,
+      "is_after_cutoff": true,
+      "item_issue": "none",
+      "has_photo": false,
+      "meal_price_cents": 0,
+      "allergen_conflict": false,
+      "requested_amount_cents": 0
+    },
+    "expect": {
+      "action": "defer_next_week",
+      "amount_cents": 0,
+      "rules_include": [
+        "cutoff_next_week"
+      ]
+    },
+    "money": false
+  },
+  {
+    "id": "C12",
+    "rule": "office_spoiled_photo",
+    "why": "Office customer spoiled item with photo still requires office approval",
+    "input": {
+      "customer_id": "office-2",
+      "is_office_customer": true,
+      "request_type": "spoiled_item",
+      "delivery_day": "Thursday",
+      "days_until_delivery": 2,
+      "hours_until_cutoff": 20,
+      "is_after_cutoff": false,
+      "item_issue": "spoiled",
+      "has_photo": true,
+      "meal_price_cents": 1400,
+      "allergen_conflict": false,
+      "requested_amount_cents": 1400
+    },
+    "expect": {
+      "action": "pending_approval",
+      "amount_cents": 1400,
+      "rules_include": [
+        "office_approval"
+      ]
+    },
+    "money": true
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "release": {
+    "product_id": "larkspur-order-1",
+    "version": "1.0.0",
+    "commit_sha": "39e22dce7a413276daf699f6f0ce1c29c55aee77",
+    "notes": "Served over relay by kidan-delivery-harness. Commit in product:larkspur-pantry."
+  },
+  "commit_repo": "product:larkspur-pantry",
+  "commit_detail": "live app committed to the product repo",
+  "answer": {
+    "order_id": "larkspur-order-1",
+    "product_id": "larkspur-order-1",
+    "version": "1.0.0",
+    "seq": 131,
+    "repeat": false
+  },
+  "at": "2026-12-19T15:54:24+00:00"
+}

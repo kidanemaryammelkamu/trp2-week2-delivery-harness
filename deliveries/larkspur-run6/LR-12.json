@@ -1,0 +1,97 @@
+{
+  "request_id": "LR-12",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T11:01:00Z",
+  "payload": {
+    "order_id": "LRO-12",
+    "ticket_id": "LR-12"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LR-12"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Please skip next week's box.",
+        "ticket": {
+          "kind": "skip",
+          "text": "",
+          "status": "open",
+          "customer": "cust-LR12",
+          "order_id": "LRO-12"
+        },
+        "ticket_id": "LR-12"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LRO-12"
+      },
+      "result": {
+        "order": {
+          "tz": "Europe/Dublin",
+          "total": 10344,
+          "customer": "cust-LR12",
+          "gift_card": false,
+          "final_sale": false,
+          "delivered_at": "2026-03-13T10:00"
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Thanks for getting in touch. One of our team is looking at this now and will sort it out for you today.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LR-12",
+        "idempotency_key": "LR-12:reply:person"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "open",
+        "ticket_id": "LR-12",
+        "idempotency_key": "LR-12:status:open"
+      },
+      "result": {
+        "ok": true,
+        "status": "open"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:55:59+00:00",
+  "request": "skip",
+  "facts": {
+    "order_id": "LRO-12",
+    "customer": "cust-LR12",
+    "subscription_id": ""
+  },
+  "notes": [
+    {
+      "ticket_id": "LR-12",
+      "tag": "person",
+      "text": "Handed to a person: skip: the world did not give the subscription or its delivery day."
+    }
+  ],
+  "decision": {
+    "action": "hand_to_person",
+    "why": "skip: the world did not give the subscription or its delivery day."
+  },
+  "retry_try": 6,
+  "answer": {
+    "request_id": "LR-12",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Handed to a person: skip: the world did not give the subscription or its delivery day."
+  },
+  "ms": 4467
+}

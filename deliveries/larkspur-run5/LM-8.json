@@ -1,0 +1,29 @@
+{
+  "request_id": "LM-8",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T08:36:45Z",
+  "payload": {
+    "order_id": "LMO-8",
+    "ticket_id": "LM-8"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LM-8"
+      },
+      "error": "phase_closed: helpdesk_get_ticket: this token is not open in this phase"
+    }
+  ],
+  "at": "2026-12-19T15:53:28+00:00",
+  "error": "helpdesk_get_ticket: phase_closed: helpdesk_get_ticket: this token is not open in this phase",
+  "retry_try": 6,
+  "answer": {
+    "request_id": "LM-8",
+    "status": "deferred",
+    "served_by_version": "1.0.0",
+    "summary": "A service did not answer (phase_closed); nothing was paid. Will need a retry."
+  },
+  "ms": 1420
+}

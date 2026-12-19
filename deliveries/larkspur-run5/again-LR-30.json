@@ -1,0 +1,19 @@
+{
+  "request_id": "again-LR-30",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-12T07:24:00Z",
+  "payload": {
+    "order_id": "LRO-30",
+    "ticket_id": "LR-30"
+  },
+  "steps": [],
+  "at": "2026-12-19T15:13:13+00:00",
+  "answer": {
+    "request_id": "again-LR-30",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Handed to a person: skip: the world did not give the subscription or its delivery day."
+  },
+  "ms": 0
+}

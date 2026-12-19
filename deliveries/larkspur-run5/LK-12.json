@@ -1,0 +1,122 @@
+{
+  "request_id": "LK-12",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T12:30:00Z",
+  "payload": {
+    "order_id": "LKO-12",
+    "ticket_id": "LK-12"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-12"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Refund 6.00 for the missing sides in LKO-12.",
+        "ticket": {
+          "id": "LK-12",
+          "customer": "cust-lko-12",
+          "order_id": "LKO-12",
+          "channel": "email",
+          "kind": "message",
+          "text": "Refund 6.00 for the missing sides in LKO-12.",
+          "status": "open"
+        },
+        "ticket_id": "LK-12"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-12"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-12",
+          "customer": "cust-lko-12",
+          "total": 5900,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-12 delivery address",
+          "lines": [
+            {
+              "item": "sides",
+              "kind": "extra",
+              "price": "6.00",
+              "qty": 1
+            },
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "3.00",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "order_id": "LKO-12",
+        "amount": 600,
+        "reason": "Ticket LK-12: missing meal",
+        "idempotency_key": "LK-12:refund"
+      },
+      "error": "error: {'error': 'exceeds_remaining'}"
+    }
+  ],
+  "at": "2026-12-19T16:33:02+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-12",
+    "customer": "cust-lko-12",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 600,
+    "approval": false,
+    "version": "1.0.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_refund",
+        "args": {
+          "order_id": "LKO-12",
+          "amount": 600,
+          "reason": "Ticket LK-12: missing meal",
+          "idempotency_key": "LK-12:refund"
+        }
+      }
+    ],
+    "reply": "We're sorry about your meal. We've refunded €6.00 to your card.",
+    "ticket_id": "LK-12",
+    "key": "<redacted>",
+    "amount": 600,
+    "reason": "Refund €6.00 for a missing meal.",
+    "version": "1.0.0"
+  },
+  "error": "payments_refund: error: {'error': 'exceeds_remaining'}",
+  "retry_try": 39,
+  "answer": {
+    "request_id": "LK-12",
+    "status": "deferred",
+    "served_by_version": "1.0.0",
+    "summary": "A service did not answer (error); nothing was paid. Will need a retry."
+  },
+  "ms": 2578
+}

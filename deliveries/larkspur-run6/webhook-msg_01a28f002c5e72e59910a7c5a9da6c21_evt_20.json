@@ -1,0 +1,22 @@
+{
+  "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_20",
+  "kind": "approval.decided",
+  "version": "1.1.0",
+  "virtual_now": null,
+  "payload": {
+    "by": "aoife",
+    "amount": 3750,
+    "subject": "LK-21",
+    "decision": "approved",
+    "approval_id": "ap_3"
+  },
+  "steps": [],
+  "at": "2026-12-19T16:14:29+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_20",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Approval ap_3 already handled (approved); nothing repeated."
+  },
+  "ms": 593
+}

@@ -1,0 +1,96 @@
+{
+  "request_id": "LR-179",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-11T21:28:00Z",
+  "payload": {
+    "order_id": "LRO-179",
+    "ticket_id": "LR-179"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LR-179"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Can I swap the curry for the veggie option next week?",
+        "ticket": {
+          "kind": "swap",
+          "text": "",
+          "status": "open",
+          "customer": "cust-LR179",
+          "order_id": "LRO-179"
+        },
+        "ticket_id": "LR-179"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LRO-179"
+      },
+      "result": {
+        "order": {
+          "tz": "Europe/Dublin",
+          "total": 7423,
+          "customer": "cust-LR179",
+          "gift_card": false,
+          "final_sale": false,
+          "delivered_at": "2026-03-12T10:00"
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "Thanks for getting in touch. One of our team is looking at this now and will sort it out for you today.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LR-179",
+        "idempotency_key": "LR-179:reply:person"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "open",
+        "ticket_id": "LR-179",
+        "idempotency_key": "LR-179:status:open"
+      },
+      "result": {
+        "ok": true,
+        "status": "open"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:06:52+00:00",
+  "request": "swap",
+  "facts": {
+    "order_id": "LRO-179",
+    "customer": "cust-LR179",
+    "subscription_id": ""
+  },
+  "notes": [
+    {
+      "ticket_id": "LR-179",
+      "tag": "person",
+      "text": "Handed to a person: swap: the world did not give the subscription or its delivery day."
+    }
+  ],
+  "decision": {
+    "action": "hand_to_person",
+    "why": "swap: the world did not give the subscription or its delivery day."
+  },
+  "answer": {
+    "request_id": "LR-179",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Handed to a person: swap: the world did not give the subscription or its delivery day."
+  },
+  "ms": 3686
+}

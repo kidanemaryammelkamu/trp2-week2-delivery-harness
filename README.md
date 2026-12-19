@@ -14,8 +14,8 @@ Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what
 | Discovery: up to 60 questions in two rounds (gaps re-asked), before `mark_build_complete` | built |
 | Mold: rules with sources, marked defaults with reasons, gaps | built |
 | Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail), [larkspur-pantry](https://github.com/kidan-harness-bot/larkspur-pantry) |
-| Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail, once on Larkspur Pantry |
-| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; Halden Trail: **blocked** 1.0.0 (7/12); Larkspur Pantry: **blocked** 0.1.0 (0/10), no mutants |
+| Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail, three times on Larkspur Pantry (runs 2, 5, 6) |
+| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; Halden Trail: **blocked** 1.0.0 (7/12); Larkspur Pantry: **blocked** 0.1.0 (0/10) and 1.0.0 (0/12), no mutants |
 | Blue-green: health check, switch, drain, rollback | built |
 | Release hold for a new client; SafeDesk (no money moves) until its app is released | built |
 | Shared app plumbing (`appkit.py`) and a starter app for a new client | built |
@@ -31,9 +31,13 @@ Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what
 | Larkspur Pantry run 1 (19 Dec, 00:28 EAT) | no grade: Sim Hours MCP freeze | [runs/larkspur-run1/summary.md](runs/larkspur-run1/summary.md) |
 | Larkspur Pantry run 2 (19 Dec, 10:20 EAT) | 70 (no-app baseline 46) | [runs/larkspur-run2/summary.md](runs/larkspur-run2/summary.md) |
 | Larkspur Pantry run 3 (19 Dec, 12:58 EAT) | no grade: the order never arrived; ended by hand | [runs/larkspur-run1/summary.md](runs/larkspur-run1/summary.md) |
+| Larkspur Pantry run 4 (19 Dec, 16:58 EAT) | no grade: the order was sent while our relay reconnected | [runs/larkspur-run1/summary.md](runs/larkspur-run1/summary.md) |
+| Larkspur Pantry run 5 (19 Dec, 17:30 EAT) | 60: Sim Hours overload, change order lost | [runs/larkspur-run5/summary.md](runs/larkspur-run5/summary.md) |
+| **Larkspur Pantry run 6 (19 Dec, 18:51 EAT)** | **94 (no-app baseline 46), best run** | [runs/larkspur-run6/summary.md](runs/larkspur-run6/summary.md) |
 
 Commit `29e122d` fixes the 3 tickets Halden run 2 got wrong. It was made **after** that run.
 Commits `a760712`, `38122ec` and `5bb0e10` fix what Larkspur run 2 got wrong (quantities, two items in one ticket, relay reconnects, discovery questions). They were made **after** that run.
+Commits `7c55a0e`, `7e61033`, `3f7040e` and `6522bb1` (retries, fresh live version per run, fast order answers, relay polls) came after runs 3 and 4; the run 5 fixes (newest key, 180 s limit per delivery, hidden instructions, fake authority, whole box) came before run 6.
 
 ## Registered coding harnesses and models
 

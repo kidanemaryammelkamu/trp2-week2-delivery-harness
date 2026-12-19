@@ -1,0 +1,19 @@
+{
+  "request_id": "again-LK-13",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-03-12T07:12:00Z",
+  "payload": {
+    "order_id": "LKO-13",
+    "ticket_id": "LK-13"
+  },
+  "steps": [],
+  "at": "2026-12-19T16:39:17+00:00",
+  "answer": {
+    "request_id": "again-LK-13",
+    "status": "handled",
+    "served_by_version": "1.1.0",
+    "summary": "Ticket already handled once; no repeat. Earlier: Done: We're sorry about your meal. We've refunded €25.00 to your card."
+  },
+  "ms": 15
+}

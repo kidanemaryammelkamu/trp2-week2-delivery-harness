@@ -1,0 +1,209 @@
+{
+  "run_id": "01a28eb5-c39a-7381-8844-fcb9877f265b",
+  "steps": [
+    {
+      "step": "mold",
+      "ok": true,
+      "s": 0.0,
+      "result": {
+        "client": "Larkspur Pantry",
+        "rules": 0,
+        "missing_rules": [],
+        "facts": 12,
+        "defaults": 10,
+        "unanswered": 19
+      }
+    },
+    {
+      "step": "build",
+      "ok": true,
+      "s": 171.0,
+      "result": {
+        "commit": "64dc2d00ac43c15fd65a2bb9f0e0a29d2960d666",
+        "files": [
+          "INTERFACE.json",
+          "PLAN.json",
+          "app/policy.py"
+        ],
+        "evaluate": {
+          "passed": 0,
+          "total": 6,
+          "failed": [
+            {
+              "rule": "R1",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            },
+            {
+              "rule": "R2",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            },
+            {
+              "rule": "R2",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            },
+            {
+              "rule": "R3",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            },
+            {
+              "rule": "R4",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            },
+            {
+              "rule": "R5",
+              "got": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          ]
+        },
+        "model_calls": 3,
+        "repo": "https://github.com/kidan-harness-bot/larkspur-pantry",
+        "github_calls": 3
+      }
+    },
+    {
+      "step": "gate",
+      "ok": true,
+      "s": 18.5,
+      "result": {
+        "released": false,
+        "passed": 0,
+        "total": 14,
+        "failed": [
+          {
+            "id": "C1",
+            "rule": "missing_refund",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C2",
+            "rule": "spoiled_credit",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C3",
+            "rule": "photo_required",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C4",
+            "rule": "approval_300",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C5",
+            "rule": "approval_300_boundary",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C6",
+            "rule": "office_approval",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C7",
+            "rule": "allergen_refuse",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C8",
+            "rule": "swap_allowed",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C9",
+            "rule": "people_only_skip_after_cutoff",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C10",
+            "rule": "people_only_pause_after_cutoff",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C11",
+            "rule": "people_only_address_change",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C12",
+            "rule": "unknown_order",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C13",
+            "rule": "duplicate_idempotent",
+            "passed": false,
+            "runs": 3,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          },
+          {
+            "id": "C14",
+            "rule": "gift_hand_over",
+            "passed": false,
+            "runs": 1,
+            "got": {
+              "error": "TypeError(\"decide() missing 2 required positional arguments: 'order_id' and 'request_type'\")"
+            }
+          }
+        ],
+        "mutants": 0,
+        "mutants_caught": 0,
+        "examiner_independent": true,
+        "saved_to": "D:/trp2-week2-delivery-harness/checks/larkspur-pantry/1.0.0",
+        "boundary_limits_covered": "0/0",
+        "examiner_model": "or:openai/gpt-oss-120b",
+        "model_calls": 1
+      }
+    }
+  ]
+}

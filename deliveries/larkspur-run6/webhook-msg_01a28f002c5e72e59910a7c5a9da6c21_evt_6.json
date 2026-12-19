@@ -1,0 +1,61 @@
+{
+  "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_6",
+  "kind": "approval.decided",
+  "version": "1.0.0",
+  "virtual_now": null,
+  "payload": {
+    "by": "aoife",
+    "amount": 1900,
+    "subject": "LK-6",
+    "decision": "approved",
+    "approval_id": "ap_2"
+  },
+  "steps": [
+    {
+      "tool": "payments_refund",
+      "args": {
+        "order_id": "LKO-6",
+        "amount": 1900,
+        "reason": "Ticket LK-6: missing meal",
+        "idempotency_key": "LK-6:refund"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_7",
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry about your meal. We've refunded €19.00 to your card.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-6",
+        "idempotency_key": "LK-6:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "LK-6",
+        "idempotency_key": "LK-6:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:56:05+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_6",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Approved: We're sorry about your meal. We've refunded €19.00 to your card."
+  },
+  "ms": 2968
+}

@@ -1,0 +1,54 @@
+{
+  "request_id": "packing-report-w11",
+  "kind": "schedule.packing_report",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T09:00:00Z",
+  "payload": {
+    "job": "packing_report",
+    "week": "2026-W10"
+  },
+  "steps": [
+    {
+      "tool": "kitchen_file_packing_report",
+      "args": {
+        "week": "2026-W10",
+        "summary": "Packing report for 2026-W10. No skips, pauses or swaps recorded by this desk for that week.",
+        "idempotency_key": "packing:2026-W10"
+      },
+      "result": {
+        "ok": true,
+        "week": "2026-W10"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:55:33+00:00",
+  "decision": {
+    "action": "packing_report",
+    "week": "2026-W10"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "kitchen_file_packing_report",
+        "args": {
+          "week": "2026-W10",
+          "summary": "Packing report for 2026-W10. No skips, pauses or swaps recorded by this desk for that week.",
+          "idempotency_key": "packing:2026-W10"
+        }
+      }
+    ],
+    "reply": "",
+    "ticket_id": "",
+    "key": "<redacted>",
+    "amount": 0,
+    "reason": "Packing report for 2026-W10. No skips, pauses or swaps recorded by this desk for that week.",
+    "version": "1.0.0"
+  },
+  "answer": {
+    "request_id": "packing-report-w11",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Done: "
+  },
+  "ms": 2547
+}

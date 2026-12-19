@@ -1,0 +1,127 @@
+{
+  "product": "larkspur-pantry",
+  "version": "1.0.0",
+  "commit": "a28d768c6d683c3e01b5646ec04b2d433d70d0d1",
+  "run_id": "01a28f00-2c5e-72e5-9910-a7c5a9da6c21",
+  "examiner_model": "gemini-3.5-flash-lite",
+  "examiner_is_not_a_builder_model": true,
+  "money_runs": 3,
+  "passed": 0,
+  "total": 12,
+  "released": false,
+  "boundary_coverage": {
+    "limits": 0,
+    "covered": [],
+    "missing": []
+  },
+  "results": [
+    {
+      "id": "C1",
+      "rule": "missing_item_refund",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C2",
+      "rule": "spoiled_item_credit_photo",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C3",
+      "rule": "spoiled_item_no_photo",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C4",
+      "rule": "office_approval",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C5",
+      "rule": "large_refund_approval",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C6",
+      "rule": "allergen_swap_refusal",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C7",
+      "rule": "cutoff_next_week",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C8",
+      "rule": "large_refund_boundary",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C9",
+      "rule": "large_refund_just_under",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C10",
+      "rule": "cutoff_boundary_before",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C11",
+      "rule": "cutoff_boundary_after",
+      "passed": false,
+      "runs": 1,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    },
+    {
+      "id": "C12",
+      "rule": "office_spoiled_photo",
+      "passed": false,
+      "runs": 3,
+      "got": {
+        "error": "TypeError(\"decide() missing 11 required positional arguments: 'is_office_customer', 'request_type', 'delivery_day', 'days_until_delivery', 'hours_until_cutoff', 'is_after_cutoff', 'item_issue', 'has_p"
+      }
+    }
+  ]
+}

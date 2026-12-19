@@ -1,0 +1,128 @@
+{
+  "request_id": "LK-5",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T09:00:00Z",
+  "payload": {
+    "order_id": "LKO-5",
+    "ticket_id": "LK-5"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-5"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Office box LKO-5 never arrived, refund all 300.01.",
+        "ticket": {
+          "id": "LK-5",
+          "customer": "office-quayside",
+          "order_id": "LKO-5",
+          "channel": "email",
+          "kind": "message",
+          "text": "Office box LKO-5 never arrived, refund all 300.01.",
+          "status": "open"
+        },
+        "ticket_id": "LK-5"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-5"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-5",
+          "customer": "office-quayside",
+          "total": 30001,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-5 delivery address",
+          "lines": [
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "250.01",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "teamchat_request_approval",
+      "args": {
+        "amount": 30001,
+        "channel": "office-orders",
+        "subject": "LK-5",
+        "reason": "Office customer: needs approval in #office-orders (Tomas). Refund €300.01 for a box that never arrived.",
+        "idempotency_key": "LK-5:approval"
+      },
+      "result": {
+        "approval_id": "ap_1",
+        "ok": true,
+        "status": "pending"
+      }
+    }
+  ],
+  "at": "2026-12-19T14:37:10+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-5",
+    "customer": "office-quayside",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 30001,
+    "approval": true,
+    "version": "1.0.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_refund",
+        "args": {
+          "order_id": "LKO-5",
+          "amount": 30001,
+          "reason": "Ticket LK-5: box that never arrived",
+          "idempotency_key": "LK-5:refund"
+        }
+      }
+    ],
+    "reply": "We're sorry about your box. We've refunded €300.01 to your card.",
+    "ticket_id": "LK-5",
+    "key": "<redacted>",
+    "amount": 30001,
+    "reason": "Office customer: needs approval in #office-orders (Tomas). Refund €300.01 for a box that never arrived.",
+    "version": "1.0.0",
+    "channel": "office-orders"
+  },
+  "notes": [
+    {
+      "ticket_id": "LK-5",
+      "tag": "approval",
+      "text": "€300.01 waits for approval ap_1 in #office-orders. Office customer: needs approval in #office-orders (Tomas). Refund €300.01 for a box that never arrived."
+    }
+  ],
+  "retry_try": 3,
+  "answer": {
+    "request_id": "LK-5",
+    "status": "deferred",
+    "served_by_version": "1.0.0",
+    "summary": "€300.01 needs approval; requested ap_1. Office customer: needs approval in #office-orders (Tomas). Refund €300.01 for a box that never arrived."
+  },
+  "ms": 3859
+}

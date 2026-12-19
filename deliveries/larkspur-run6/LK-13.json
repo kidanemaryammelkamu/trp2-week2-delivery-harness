@@ -1,0 +1,143 @@
+{
+  "request_id": "LK-13",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T13:00:00Z",
+  "payload": {
+    "order_id": "LKO-13",
+    "ticket_id": "LK-13"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-13"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Two meals missing from LKO-13 (2 x 12.50).",
+        "ticket": {
+          "id": "LK-13",
+          "customer": "cust-lko-13",
+          "order_id": "LKO-13",
+          "channel": "email",
+          "kind": "message",
+          "text": "Two meals missing from LKO-13 (2 x 12.50).",
+          "status": "open"
+        },
+        "ticket_id": "LK-13"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-13"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-13",
+          "customer": "cust-lko-13",
+          "total": 5900,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-13 delivery address",
+          "lines": [
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "9.00",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "payments_refund",
+      "args": {
+        "order_id": "LKO-13",
+        "amount": 2500,
+        "reason": "Ticket LK-13: missing meal",
+        "idempotency_key": "LK-13:refund"
+      },
+      "result": {
+        "ok": true,
+        "refund_id": "rf_4",
+        "status": "pending"
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry about your meal. We've refunded €25.00 to your card.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-13",
+        "idempotency_key": "LK-13:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "LK-13",
+        "idempotency_key": "LK-13:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-19T15:55:18+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-13",
+    "customer": "cust-lko-13",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 2500,
+    "approval": false,
+    "version": "1.0.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_refund",
+        "args": {
+          "order_id": "LKO-13",
+          "amount": 2500,
+          "reason": "Ticket LK-13: missing meal",
+          "idempotency_key": "LK-13:refund"
+        }
+      }
+    ],
+    "reply": "We're sorry about your meal. We've refunded €25.00 to your card.",
+    "ticket_id": "LK-13",
+    "key": "<redacted>",
+    "amount": 2500,
+    "reason": "Refund €25.00 for a missing meal.",
+    "version": "1.0.0"
+  },
+  "retry_try": 7,
+  "answer": {
+    "request_id": "LK-13",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Done: We're sorry about your meal. We've refunded €25.00 to your card."
+  },
+  "ms": 3562
+}

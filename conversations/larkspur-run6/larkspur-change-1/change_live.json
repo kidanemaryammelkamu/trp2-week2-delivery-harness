@@ -1,0 +1,12 @@
+{
+  "version": "1.1.0",
+  "commit_sha": "e13717926aa4992e0c6a66b9eb25f940f3569434",
+  "commit_repo": "product:larkspur-pantry",
+  "commit_detail": "live app committed to the product repo",
+  "answer": {
+    "order_id": "larkspur-change-1",
+    "version": "1.1.0",
+    "seq": 1429
+  },
+  "at": "2026-12-19T16:13:44+00:00"
+}

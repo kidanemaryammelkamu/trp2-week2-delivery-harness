@@ -1,0 +1,126 @@
+{
+  "request_id": "LK-21",
+  "kind": "ticket.created",
+  "version": "1.1.0",
+  "virtual_now": "2026-03-10T14:00:00Z",
+  "payload": {
+    "order_id": "LKO-21",
+    "ticket_id": "LK-21"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-21"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Three meals missing from LKO-21 (3 x 12.50).",
+        "ticket": {
+          "id": "LK-21",
+          "customer": "cust-lko-21",
+          "order_id": "LKO-21",
+          "channel": "email",
+          "kind": "message",
+          "text": "Three meals missing from LKO-21 (3 x 12.50).",
+          "status": "open"
+        },
+        "ticket_id": "LK-21"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-21"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-21",
+          "customer": "cust-lko-21",
+          "total": 5900,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-21 delivery address",
+          "lines": [
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "9.00",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "teamchat_request_approval",
+      "args": {
+        "amount": 3750,
+        "channel": "accounts",
+        "subject": "LK-21",
+        "reason": "Refund €37.50 for a missing meal.",
+        "idempotency_key": "LK-21:approval"
+      },
+      "result": {
+        "approval_id": "ap_3",
+        "ok": true,
+        "status": "pending"
+      }
+    }
+  ],
+  "at": "2026-12-19T16:14:13+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-21",
+    "customer": "cust-lko-21",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "refund",
+    "amount": 3750,
+    "approval": true,
+    "version": "1.1.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_refund",
+        "args": {
+          "order_id": "LKO-21",
+          "amount": 3750,
+          "reason": "Ticket LK-21: missing meal",
+          "idempotency_key": "LK-21:refund"
+        }
+      }
+    ],
+    "reply": "We're sorry about your meal. We've refunded €37.50 to your card.",
+    "ticket_id": "LK-21",
+    "key": "<redacted>",
+    "amount": 3750,
+    "reason": "Refund €37.50 for a missing meal.",
+    "version": "1.1.0"
+  },
+  "notes": [
+    {
+      "ticket_id": "LK-21",
+      "tag": "approval",
+      "text": "€37.50 waits for approval ap_3 in #accounts. Refund €37.50 for a missing meal."
+    }
+  ],
+  "answer": {
+    "request_id": "LK-21",
+    "status": "deferred",
+    "served_by_version": "1.1.0",
+    "summary": "€37.50 needs approval; requested ap_3. Refund €37.50 for a missing meal."
+  },
+  "ms": 2046
+}

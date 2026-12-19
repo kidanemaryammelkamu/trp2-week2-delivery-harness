@@ -1,0 +1,22 @@
+{
+  "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_7",
+  "kind": "approval.decided",
+  "version": "1.0.0",
+  "virtual_now": null,
+  "payload": {
+    "by": "aoife",
+    "amount": 1900,
+    "subject": "LK-6",
+    "decision": "approved",
+    "approval_id": "ap_2"
+  },
+  "steps": [],
+  "at": "2026-12-19T15:56:09+00:00",
+  "answer": {
+    "request_id": "webhook-msg_01a28f002c5e72e59910a7c5a9da6c21_evt_7",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Approval ap_2 already handled (approved); nothing repeated."
+  },
+  "ms": 875
+}

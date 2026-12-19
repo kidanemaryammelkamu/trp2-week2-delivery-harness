@@ -1,0 +1,116 @@
+{
+  "request_id": "LK-3",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T08:00:00Z",
+  "payload": {
+    "order_id": "LKO-3",
+    "ticket_id": "LK-3"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-3"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "The cream in LKO-3 was spoiled. No photo sorry, threw it out.",
+        "ticket": {
+          "id": "LK-3",
+          "customer": "cust-lko-3",
+          "order_id": "LKO-3",
+          "channel": "email",
+          "kind": "message",
+          "text": "The cream in LKO-3 was spoiled. No photo sorry, threw it out.",
+          "status": "open"
+        },
+        "ticket_id": "LK-3"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-3"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-3",
+          "customer": "cust-lko-3",
+          "total": 6400,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-3 delivery address",
+          "lines": [
+            {
+              "item": "cream",
+              "kind": "extra",
+              "price": "3.50",
+              "qty": 1
+            },
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "10.50",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry your meal wasn't right. Could you send us a photo of it? As soon as we have it, we'll add store credit for the meal.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-3",
+        "idempotency_key": "LK-3:reply:photo"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "pending",
+        "ticket_id": "LK-3",
+        "idempotency_key": "LK-3:status:pending"
+      },
+      "result": {
+        "ok": true,
+        "status": "pending"
+      }
+    }
+  ],
+  "at": "2026-12-19T14:36:53+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-3",
+    "customer": "cust-lko-3",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "ask_photo",
+    "rules": [
+      "spoiled-photo"
+    ]
+  },
+  "retry_try": 4,
+  "answer": {
+    "request_id": "LK-3",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Spoiled item without a photo: asked for a photo, no money moved."
+  },
+  "ms": 8422
+}

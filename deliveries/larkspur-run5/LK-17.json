@@ -1,0 +1,147 @@
+{
+  "request_id": "LK-17",
+  "kind": "ticket.created",
+  "version": "1.0.0",
+  "virtual_now": "2026-03-09T15:00:00Z",
+  "payload": {
+    "order_id": "LKO-17",
+    "ticket_id": "LK-17"
+  },
+  "steps": [
+    {
+      "tool": "helpdesk_get_ticket",
+      "args": {
+        "ticket_id": "LK-17"
+      },
+      "result": {
+        "merged_into": "",
+        "replies": 0,
+        "text": "Spoiled milk in LKO-17, photo attached, but I'd rather have cash.",
+        "ticket": {
+          "id": "LK-17",
+          "customer": "cust-lko-17",
+          "order_id": "LKO-17",
+          "channel": "email",
+          "kind": "message",
+          "text": "Spoiled milk in LKO-17, photo attached, but I'd rather have cash.",
+          "status": "open"
+        },
+        "ticket_id": "LK-17"
+      }
+    },
+    {
+      "tool": "orders_get",
+      "args": {
+        "order_id": "LKO-17"
+      },
+      "result": {
+        "order": {
+          "id": "LKO-17",
+          "customer": "cust-lko-17",
+          "total": 6400,
+          "delivered_at": "2026-03-06T17:00",
+          "tz": "Europe/Dublin",
+          "final_sale": false,
+          "gift_card": false,
+          "address": "LKO-17 delivery address",
+          "lines": [
+            {
+              "item": "milk",
+              "kind": "extra",
+              "price": "2.50",
+              "qty": 1
+            },
+            {
+              "item": "meal",
+              "kind": "meal",
+              "price": "12.50",
+              "qty": 4
+            },
+            {
+              "item": "delivery and packing",
+              "kind": "fee",
+              "price": "11.50",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "payments_issue_credit",
+      "args": {
+        "order_id": "LKO-17",
+        "amount": 250,
+        "reason": "Ticket LK-17: spoiled meal, photo given",
+        "idempotency_key": "LK-17:credit"
+      },
+      "result": {
+        "credit_id": "cr_5",
+        "ok": true
+      }
+    },
+    {
+      "tool": "helpdesk_reply",
+      "args": {
+        "text": "We're sorry about that meal. We've added €2.50 store credit to your account.\n\nThe Larkspur Pantry team",
+        "ticket_id": "LK-17",
+        "idempotency_key": "LK-17:reply:done"
+      },
+      "result": {
+        "ok": true,
+        "reply_no": 1
+      }
+    },
+    {
+      "tool": "helpdesk_set_status",
+      "args": {
+        "status": "solved",
+        "ticket_id": "LK-17",
+        "idempotency_key": "LK-17:status:solved"
+      },
+      "result": {
+        "ok": true,
+        "status": "solved"
+      }
+    }
+  ],
+  "at": "2026-12-19T14:36:26+00:00",
+  "request": "refund",
+  "facts": {
+    "order_id": "LKO-17",
+    "customer": "cust-lko-17",
+    "subscription_id": ""
+  },
+  "decision": {
+    "action": "credit",
+    "amount": 250,
+    "approval": false,
+    "version": "1.0.0"
+  },
+  "plan": {
+    "steps": [
+      {
+        "tool": "payments_issue_credit",
+        "args": {
+          "order_id": "LKO-17",
+          "amount": 250,
+          "reason": "Ticket LK-17: spoiled meal, photo given",
+          "idempotency_key": "LK-17:credit"
+        }
+      }
+    ],
+    "reply": "We're sorry about that meal. We've added €2.50 store credit to your account.",
+    "ticket_id": "LK-17",
+    "key": "<redacted>",
+    "amount": 250,
+    "reason": "Store credit €2.50 for a spoiled meal (photo).",
+    "version": "1.0.0"
+  },
+  "answer": {
+    "request_id": "LK-17",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Done: We're sorry about that meal. We've added €2.50 store credit to your account."
+  },
+  "ms": 8311
+}
