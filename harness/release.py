@@ -68,3 +68,33 @@ def commit_release(client_name: str, version: str, run_id: str, note: str = "",
     except Exception as e:
         return {"commit": harness_commit(), "commit_repo": "harness",
                 "detail": f"product repo commit failed: {type(e).__name__}: {e}"[:300]}
+
+
+LEDGER = REPO / "ledger" / "releases.jsonl"
+
+
+def record(kind: str, order: dict, product_id: str, version: str, rel: dict, mold_dir: Path,
+           at: str, ledger: Path | None = None) -> dict:
+    """Write one release row to ledger/releases.jsonl at release time (first release or change).
+
+    It ties the run, the version, the release commit, its issue and the mold (by sha256, which
+    stays true when the order folder is later moved into conversations/<run folder>/).
+    """
+    import hashlib
+    import json
+
+    mold_file = mold_dir / "mold" / "mold.json"
+    mold = json.loads(mold_file.read_text(encoding="utf-8")) if mold_file.exists() else {}
+    row = {"at": at, "run_id": order.get("run_id"), "product_id": product_id,
+           "client": order.get("client_name"), "kind": kind, "version": version,
+           "commit": rel.get("commit"), "commit_repo": rel.get("commit_repo"),
+           "issue": 1 if str(rel.get("commit_repo", "")).startswith("product:") else None,
+           "mold_path": mold_file.relative_to(REPO).as_posix() if mold else None,
+           "mold_version": mold.get("mold_version"),
+           "mold_sha256": hashlib.sha256(mold_file.read_bytes()).hexdigest() if mold else None,
+           "source": "live"}
+    path = ledger or LEDGER
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row) + "\n")
+    return row

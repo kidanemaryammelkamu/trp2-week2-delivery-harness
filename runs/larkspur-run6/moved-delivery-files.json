@@ -1,0 +1,308 @@
+{
+  "what": "Run-6 delivery records that the harness saved in the run-5 folder, moved on 2026-12-20 to deliveries/larkspur-run6/.",
+  "why": "Bug: the desk kept the run id in one shared value (self.run). A run-5 retry running at the same time changed it, so these run-6 records were written to deliveries/larkspur-run5/ and replaced the run-5 records of the same request id (those run-5 records are lost; not recoverable from git, because the first commit of the folder, b57f458, was made after run 6). Fixed in harness/appkit.py (RunOfThisDelivery); test: tests/test_appkit.py test_two_deliveries_at_once_keep_their_own_run_folder.",
+  "rule": "a file in deliveries/larkspur-run5/ is moved when (1) it was written after the run-6 order arrived (2026-12-19T15:51:22Z), (2) it is not a retry (no retry_try field), and (3) state/relay.log has a run-6 deliver call for the same request id that ends within the record's handling time. The 32 other late files in the run-5 folder are run-5 retries (they have retry_try) and stay.",
+  "moved": [
+    {
+      "file": "LK-10.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:57:08+00:00",
+      "run6_deliver_call": "state/relay.log line 1740 (15:57:18 UTC, accepted)"
+    },
+    {
+      "file": "LK-34.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:31:51+00:00",
+      "run6_deliver_call": "state/relay.log line 1992 (16:31:58 UTC, accepted)"
+    },
+    {
+      "file": "LK-35.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:32:58+00:00",
+      "run6_deliver_call": "state/relay.log line 2005 (16:33:22 UTC, duplicate)"
+    },
+    {
+      "file": "LK-4.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:55:15+00:00",
+      "run6_deliver_call": "state/relay.log line 1692 (15:55:19 UTC, accepted)"
+    },
+    {
+      "file": "LK-9.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:50+00:00",
+      "run6_deliver_call": "state/relay.log line 1736 (15:57:04 UTC, accepted)"
+    },
+    {
+      "file": "LM-14.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:55:37+00:00",
+      "run6_deliver_call": "state/relay.log line 1706 (15:55:41 UTC, accepted)"
+    },
+    {
+      "file": "LM-16.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:55:43+00:00",
+      "run6_deliver_call": "state/relay.log line 1709 (15:55:46 UTC, accepted)"
+    },
+    {
+      "file": "LM-20.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:55:56+00:00",
+      "run6_deliver_call": "state/relay.log line 1717 (15:55:59 UTC, accepted)"
+    },
+    {
+      "file": "LM-21.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:55:57+00:00",
+      "run6_deliver_call": "state/relay.log line 1718 (15:56:01 UTC, accepted)"
+    },
+    {
+      "file": "LM-25.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:09+00:00",
+      "run6_deliver_call": "state/relay.log line 1727 (15:56:14 UTC, accepted)"
+    },
+    {
+      "file": "LM-26.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:12+00:00",
+      "run6_deliver_call": "state/relay.log line 1728 (15:56:17 UTC, accepted)"
+    },
+    {
+      "file": "LM-27.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:17+00:00",
+      "run6_deliver_call": "state/relay.log line 1729 (15:56:19 UTC, accepted)"
+    },
+    {
+      "file": "LM-28.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:33+00:00",
+      "run6_deliver_call": "state/relay.log line 1734 (15:56:52 UTC, accepted)"
+    },
+    {
+      "file": "LM-29.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:56:43+00:00",
+      "run6_deliver_call": "state/relay.log line 1731 (15:56:49 UTC, accepted)"
+    },
+    {
+      "file": "LR-127.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:21:41+00:00",
+      "run6_deliver_call": "state/relay.log line 1903 (16:21:45 UTC, accepted)"
+    },
+    {
+      "file": "LR-138.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:23:53+00:00",
+      "run6_deliver_call": "state/relay.log line 1919 (16:24:05 UTC, accepted)"
+    },
+    {
+      "file": "LR-167.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:30:39+00:00",
+      "run6_deliver_call": "state/relay.log line 1979 (16:30:49 UTC, accepted)"
+    },
+    {
+      "file": "LR-25.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T15:59:18+00:00",
+      "run6_deliver_call": "state/relay.log line 1767 (15:59:20 UTC, accepted)"
+    },
+    {
+      "file": "LR-48.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:06:06+00:00",
+      "run6_deliver_call": "state/relay.log line 1802 (16:06:10 UTC, accepted)"
+    },
+    {
+      "file": "LR-70.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:10:25+00:00",
+      "run6_deliver_call": "state/relay.log line 1828 (16:10:29 UTC, accepted)"
+    },
+    {
+      "file": "LR-98.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:15:58+00:00",
+      "run6_deliver_call": "state/relay.log line 1869 (16:16:04 UTC, accepted)"
+    },
+    {
+      "file": "LW-12.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:29:30+00:00",
+      "run6_deliver_call": "state/relay.log line 1961 (16:29:38 UTC, accepted)"
+    },
+    {
+      "file": "LW-25.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:30:39+00:00",
+      "run6_deliver_call": "state/relay.log line 1981 (16:30:52 UTC, accepted)"
+    },
+    {
+      "file": "LW-26.json",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/",
+      "record_at_utc": "2026-12-19T16:30:40+00:00",
+      "run6_deliver_call": "state/relay.log line 1980 (16:30:51 UTC, accepted)"
+    }
+  ],
+  "run5_retries_found_in_run6_folder": [
+    {
+      "file": "LK-13.json",
+      "record_at_utc": "2026-12-19T15:55:18+00:00",
+      "retry_try": 7,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-3.json",
+      "record_at_utc": "2026-12-19T15:55:26+00:00",
+      "retry_try": 9,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-4.json",
+      "record_at_utc": "2026-12-19T15:55:28+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-5.json",
+      "record_at_utc": "2026-12-19T15:55:33+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-6.json",
+      "record_at_utc": "2026-12-19T15:55:37+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-7.json",
+      "record_at_utc": "2026-12-19T15:55:40+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-8.json",
+      "record_at_utc": "2026-12-19T15:55:43+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LM-9.json",
+      "record_at_utc": "2026-12-19T15:55:46+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-1.json",
+      "record_at_utc": "2026-12-19T15:55:49+00:00",
+      "retry_try": 9,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-11.json",
+      "record_at_utc": "2026-12-19T15:55:56+00:00",
+      "retry_try": 7,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-12.json",
+      "record_at_utc": "2026-12-19T15:55:59+00:00",
+      "retry_try": 6,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-3.json",
+      "record_at_utc": "2026-12-19T15:56:32+00:00",
+      "retry_try": 8,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-6.json",
+      "record_at_utc": "2026-12-19T15:56:41+00:00",
+      "retry_try": 7,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    },
+    {
+      "file": "LR-8.json",
+      "record_at_utc": "2026-12-19T15:57:03+00:00",
+      "retry_try": 7,
+      "to": "deliveries/larkspur-run5/later-retries/"
+    }
+  ],
+  "run6_records_swapped_back": [
+    {
+      "file": "LK-13.json",
+      "record_at_utc": "2026-12-19T15:58:13+00:00",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/"
+    },
+    {
+      "file": "LM-6.json",
+      "record_at_utc": "2026-12-19T15:55:13+00:00",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/"
+    },
+    {
+      "file": "LR-11.json",
+      "record_at_utc": "2026-12-19T15:56:50+00:00",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/"
+    },
+    {
+      "file": "LR-12.json",
+      "record_at_utc": "2026-12-19T15:56:50+00:00",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/"
+    },
+    {
+      "file": "LR-6.json",
+      "record_at_utc": "2026-12-19T15:55:29+00:00",
+      "from": "deliveries/larkspur-run5/",
+      "to": "deliveries/larkspur-run6/"
+    }
+  ],
+  "run6_answers_restored_from_store": {
+    "folder": "deliveries/larkspur-run6/from-store/",
+    "ids": [
+      "LM-3",
+      "LM-4",
+      "LM-5",
+      "LM-7",
+      "LM-8",
+      "LM-9",
+      "LR-1",
+      "LR-3",
+      "LR-7",
+      "LR-8"
+    ]
+  }
+}

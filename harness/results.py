@@ -74,6 +74,74 @@ def routing_section(rows: list[dict]) -> list[str]:
     return out + [""]
 
 
+def routing_effect_section(rows: list[dict]) -> list[str]:
+    """Per routing change: what it cost in time, tokens and money, and the quality result that followed."""
+    out = ["## Routing changes: measured effect per change", "",
+           "Source: `ledger/stages.jsonl`. A routing change is a stage run whose first-choice model was busy, "
+           "so the router moved to the next model (`tried` lists the failed tries, `routing_change` the reason).", "",
+           "- Time: `ms` is counted from the start of the stage, so it includes the time lost on the failed tries "
+           "(each model call waits at most 120 s, `harness/stages.py`). It is compared with the mean time of the "
+           "same stage when no change was needed.",
+           "- Quality: the next quality result in the same run (`evaluate` after build stages, `gate` after "
+           "`examine`).",
+           "- These are different runs on different inputs, not a controlled A/B test.", "",
+           "| When (EAT) | Product | Stage | First choice -> used | Failed tries | Time (s) | Same stage, no change: mean (s), runs | Tokens out | Cost | Quality result after |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    changed = [r for r in rows if r.get("tried")]
+    plain: dict[str, list[int]] = defaultdict(list)
+    for r in rows:
+        if not r.get("tried") and r.get("model") and r.get("outcome") == "ok":
+            plain[r["stage"]].append(r.get("ms") or 0)
+    if not changed:
+        return out[:3] + ["No routing change recorded.", ""]
+    for r in changed:
+        later = [x for x in rows[rows.index(r) + 1:] if x.get("run_id") == r.get("run_id")]
+        want = "evaluate" if r["stage"] in ("analyse", "plan", "implement") else "gate"
+        after = next((x for x in later if x.get("stage") == want), None)
+        base = plain.get(r["stage"]) or []
+        base_txt = f"{statistics.mean(base) / 1000:.1f}, {len(base)}" if base else "no run without a change"
+        tries = "; ".join(f"{t.get('model')}: {t.get('result')}" for t in r["tried"])
+        out.append(f"| {r.get('at')} | {r.get('product')} | {r.get('stage')} | {r['tried'][0].get('model')} -> "
+                   f"{r.get('model') or 'none (every model busy)'} | {tries} | {(r.get('ms') or 0) / 1000:.1f} | "
+                   f"{base_txt} | {r.get('tokens_out') or 0} | {money(r.get('cost_usd') or 0)} | "
+                   f"{(after or {}).get('outcome', 'not recorded in the same run')} |")
+    ok = [r for r in changed if r.get("outcome") == "ok"]
+    out += ["", f"Summary: {len(changed)} stage runs needed a routing change; {len(ok)} still finished "
+                f"(\"ok\") on a later model and {len(changed) - len(ok)} failed because every model was busy. "
+                f"Mean time with a change: {statistics.mean([(r.get('ms') or 0) for r in ok]) / 1000:.1f} s "
+                "(finished ones)." if ok else "", ""]
+    return out
+
+
+def cost_section(stages: list[dict], model_calls: list[dict]) -> list[str]:
+    """How cost is measured, and what each figure is based on."""
+    def src(r: dict) -> str:
+        if r.get("model") is None:
+            return "no model (plain Python)"
+        if str(r.get("model", "")).startswith("or:") or str(r.get("provider", "")).startswith("openrouter"):
+            return "OpenRouter (cost reported by OpenRouter in each answer, `usage.cost`)"
+        return "Google Gemini free tier (no bill; priced at $0 by `PRICE_PER_MTOK = {}` in `harness/stages.py`)"
+    out = ["## How cost is measured", "",
+           "- **Sim Hours** reports cost only for calls that go through its model gateway. No order in our runs "
+           "carried a `model_gateway`, so the Sim Hours debriefs say cost: **not measured** "
+           "(for example `runs/larkspur-run6/summary.md`).",
+           "- **Our ledger** measures tokens on every model call (the counts the provider returns). "
+           "The dollar figure is only as good as its source, shown per row below:", "",
+           "| Ledger | Source of the dollar figure | Calls | Tokens (in + out) | Cost |", "|---|---|---|---|---|"]
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for name, rs in (("`ledger/stages.jsonl`", stages), ("`ledger/model_calls.jsonl`", model_calls)):
+        for r in rs:
+            groups[(name, src(r))].append(r)
+    for (name, source), rs in sorted(groups.items()):
+        out.append(f"| {name} | {source} | {len(rs)} | "
+                   f"{sum((r.get('tokens_in') or 0) + (r.get('tokens_out') or 0) for r in rs)} | "
+                   f"{money(sum(r.get('cost_usd') or 0 for r in rs))} |")
+    out += ["", "So: the only **measured** dollar cost is the OpenRouter row. The Gemini $0 is a price we set in "
+                "code for the free tier, **not a measured bill**; with a paid model the same token counts would "
+                "cost more. `ledger/openrouter_check.jsonl` holds key checks outside the runs.", ""]
+    return out
+
+
 def changes_section(conv_root: Path, deploys: list[dict]) -> list[str]:
     out = ["## Time per accepted change", "",
            "Source: `conversations/<run>/<change order>/order.json` (`received_at`) and "
@@ -137,15 +205,48 @@ def deliveries_section(deliv_root: Path, model_calls: list[dict]) -> list[str]:
     return out
 
 
+def delivery_count_section(repo: Path) -> list[str]:
+    """Deliver calls in a run's relay log vs delivery files: why the two counts differ."""
+    import re
+    out = ["## Delivery calls vs delivery files", "",
+           "Source: `runs/<run>/relay.log` (a copy of `state/relay.log` for that run: one line per call the "
+           "harness answered) and `deliveries/<run>/`.", ""]
+    logs = sorted(repo.glob("runs/*/relay.log"))
+    if not logs:
+        return out + ["No run relay log saved.", ""]
+    pat = re.compile(r"\d\d:\d\d:\d\d call/deliver \{'request_id': '([^']+)', 'kind': '[^']+'\} -> (.+?) in \d+ ms$")
+    for log in logs:
+        run = log.parent.name
+        calls = [m.groups() for m in map(pat.match, log.read_text(encoding="utf-8").splitlines()) if m]
+        ids = Counter(c[0] for c in calls)
+        folder = repo / "deliveries" / run
+        files = {f.stem for f in folder.glob("*.json")} if folder.exists() else set()
+        restored = {f.stem for f in (folder / "from-store").glob("*.json")} if folder.exists() else set()
+        no_record = sorted(set(ids) - files - restored)
+        out += [f"**{run}**", "",
+                f"- deliver calls answered: {len(calls)}; different request ids: {len(ids)}; "
+                f"ids sent more than once: {sum(1 for v in ids.values() if v > 1)} "
+                f"({', '.join(f'{k} x{v}' for k, v in ids.items() if v > 1)})",
+                f"- relay reply result: " + ", ".join(f"{k}: {v}" for k, v in Counter(c[1] for c in calls).most_common()),
+                f"- delivery files: {len(files)} ({len(files & set(ids))} request ids + "
+                f"{len(files - set(ids))} webhook or other files); answers restored from the store "
+                f"(`from-store/`): {len(restored)}",
+                f"- request ids with no run record: {len(no_record)}: {', '.join(no_record) or 'none'}", ""]
+    return out
+
+
 def build(repo: Path = REPO) -> str:
     stages = jsonl(repo / "ledger" / "stages.jsonl")
     lines = ["# RESULTS.md", "",
              f"Generated by `python -m harness.results` on {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC. "
              "Do not edit by hand: every figure below is computed from the files named in each section.", ""]
     lines += stages_section(stages)
+    lines += cost_section(stages, jsonl(repo / "ledger" / "model_calls.jsonl"))
     lines += routing_section(stages)
+    lines += routing_effect_section(stages)
     lines += changes_section(repo / "conversations", jsonl(repo / "ledger" / "deploys.jsonl"))
     lines += deliveries_section(repo / "deliveries", jsonl(repo / "ledger" / "model_calls.jsonl"))
+    lines += delivery_count_section(repo)
     return "\n".join(lines) + "\n"
 
 

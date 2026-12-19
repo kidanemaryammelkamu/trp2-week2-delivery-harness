@@ -15,7 +15,7 @@
       },
       "result": {
         "merged_into": "",
-        "replies": 1,
+        "replies": 0,
         "text": "Please skip next week's box.",
         "ticket": {
           "kind": "skip",
@@ -68,7 +68,7 @@
       }
     }
   ],
-  "at": "2026-12-19T15:55:37+00:00",
+  "at": "2026-12-19T15:55:13+00:00",
   "request": "skip",
   "facts": {
     "order_id": "LMO-6",
@@ -86,12 +86,11 @@
     "action": "hand_to_person",
     "why": "skip: the world did not give the subscription or its delivery day."
   },
-  "retry_try": 8,
   "answer": {
     "request_id": "LM-6",
     "status": "handled",
     "served_by_version": "1.0.0",
     "summary": "Handed to a person: skip: the world did not give the subscription or its delivery day."
   },
-  "ms": 3483
+  "ms": 2671
 }

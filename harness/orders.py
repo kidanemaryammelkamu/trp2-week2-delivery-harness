@@ -258,6 +258,11 @@ class OrderWorker:
             res = await w.call("mark_build_complete", {"order_id": order_id, "release": release})
             self._save(order_id, "release.json", {"release": release, "commit_repo": rel["commit_repo"],
                                                   "commit_detail": rel["detail"], "answer": res, "at": now_iso()})
+            try:  # one row in ledger/releases.jsonl per release; never stops the order
+                release_mod.record("first release", order, product_id, version, rel,
+                                   CONVERSATIONS / order_id, now_iso())
+            except Exception as e:
+                log(f"order {order_id}: release ledger row not written: {e}")
             self.door.set_state(order_id, "live", "live", f"Version {version} is live.", version)
             log(f"order {order_id}: mark_build_complete -> {res}")
 
@@ -436,5 +441,10 @@ class OrderWorker:
                                                           "commit_repo": rel["commit_repo"],
                                                           "commit_detail": rel["detail"],
                                                           "answer": res, "at": now_iso()})
+                try:  # one row in ledger/releases.jsonl per change; never stops the order
+                    release_mod.record("change", order, product_id, new, rel,
+                                       CONVERSATIONS / product_id, now_iso())
+                except Exception as e:
+                    log(f"order {order_id}: release ledger row not written: {e}")
                 log(f"order {order_id}: report_change_live -> {res}")
         self.door.set_state(order_id, "live", "live", f"Change live as {new}.", new)

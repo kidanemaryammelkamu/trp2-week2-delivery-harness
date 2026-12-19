@@ -3,8 +3,11 @@
 - Run id 01a28f00-2c5e-72e5-9910-a7c5a9da6c21. Opened 2026-12-19 18:51:23 EAT (Runs list).
 - Score 94 (high). No-app baseline 46, reference app 100.
 - Evidence: `conversations/larkspur-run6/` (order, 60 questions and answers, change order),
-  `deliveries/larkspur-run6/` (276 delivery files), `state/relay.log` lines from 18:48:01 to 20:08:24 EAT
-  (not committed; the times below are copied from it).
+  `deliveries/larkspur-run6/` (291 files after the 20 Dec clean-up: 285 deliveries + 6 webhooks, plus 10
+  answers restored in `from-store/`), and `runs/larkspur-run6/relay.log` (copy of `state/relay.log`
+  lines 1668 to 2196, 18:48:01 to 20:08:24 EAT; the times below are from it).
+- 20 Dec: the folder first held 276 files because a bug mixed run 5 and run 6 records (CLAIMS.md gap 3f);
+  every move is listed in `moved-delivery-files.json`.
 
 ## What happened
 
@@ -42,5 +45,7 @@
   not verified; runs 2 and 5 refunded 12.50 and were not marked wrong. Fixed after the run (allergy words
   count as a reason), tested, not tried on a run.
 - LK-40: the debrief says "tool error" / "no answer"; the relay log shows it arrived 19:34:26 EAT, but
-  there is no `deliveries/larkspur-run6/LK-40.json`. Cause not verified.
+  there is no `deliveries/larkspur-run6/LK-40.json`. Found 20 Dec: the harness store has no run 6 receipt
+  for LK-40, only run 5's (`state/harness.db`, key `01a28eb5-...|LK-40`), so the call came with run 5's id
+  and got run 5's first answer back. Why the relay message carried the older id is not verified.
 - LK-11 "inconsistent": the first answer and the re-sent "again-LK-11" were judged different. Not investigated.

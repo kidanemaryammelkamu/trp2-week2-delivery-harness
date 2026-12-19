@@ -1,0 +1,21 @@
+{
+  "request_id": "LR-3",
+  "source": "state/harness.db, table kv, ns 'delivery', key '01a28f00-2c5e-72e5-9910-a7c5a9da6c21|LR-3' (the first answer the front door stored for exactly-once). The full delivery file was overwritten by a run-5 retry (see runs/larkspur-run6/moved-delivery-files.json); the steps taken are not in the store.",
+  "answer": {
+    "request_id": "LR-3",
+    "status": "handled",
+    "served_by_version": "1.0.0",
+    "summary": "Handed to a person: pause: the world did not give the subscription or its delivery day."
+  },
+  "args": {
+    "kind": "ticket.created",
+    "payload": {
+      "order_id": "LRO-3",
+      "ticket_id": "LR-3"
+    },
+    "product_id": "larkspur-order-1",
+    "request_id": "LR-3",
+    "virtual_now": "2026-03-09T07:52:00Z",
+    "_run": "01a28f00-2c5e-72e5-9910-a7c5a9da6c21"
+  }
+}

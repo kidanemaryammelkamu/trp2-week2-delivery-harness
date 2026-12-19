@@ -1,0 +1,121 @@
+{
+  "repo": "https://github.com/kidan-harness-bot/halden-trail",
+  "fetched_at": "2026-12-19T22:17:40Z",
+  "fetched_from": "https://api.github.com/repos/kidan-harness-bot/halden-trail (public API, no token)",
+  "commits": [
+    {
+      "sha": "abe6fc9e31a05b3ecb70d2e455261107355ff755",
+      "date": "2026-12-17T14:24:43Z",
+      "author": "kidan-harness-bot",
+      "message": "Implement Halden Trail 1.0.0 (#1)\n\nIssue: #1\nRun: local-20261217-build2\nRefs: #2 #3 #4 #5 #6 #7 #8 #9"
+    },
+    {
+      "sha": "c515ce29bf8c21e0e7d0272235643722a7cae7b0",
+      "date": "2026-12-17T07:42:12Z",
+      "author": "kidan-harness-bot",
+      "message": "Implement Halden Trail 1.0.0 (#1)\n\nIssue: #1\nRun: 01a27b97-e945-7198-b52d-d5d71c57754d"
+    },
+    {
+      "sha": "d5eef717a3682a932b4282b8c2a0be527da44a15",
+      "date": "2026-12-17T06:46:48Z",
+      "author": "kidan-harness-bot",
+      "message": "Add mold 1.0.0 (#1)\n\nIssue: #1\nRun: 01a27b97-e945-7198-b52d-d5d71c57754d"
+    },
+    {
+      "sha": "fbf263a9de40cb4d0dfce4cce34462962df17f4d",
+      "date": "2026-12-17T06:46:37Z",
+      "author": "kidan-harness-bot",
+      "message": "Initial commit"
+    }
+  ],
+  "issues": [
+    {
+      "number": 11,
+      "title": "Gap: rules R1, R8, R9 never stated",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:49Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Ask the client's people about these rules before the next build."
+    },
+    {
+      "number": 10,
+      "title": "Confirm 6 defaults with the client",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:49Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Nobody answered these, so the harness chose a default. Confirm or correct:\n\n- **clock**: Count days with the scenario's virtual_now; delivery day is day 0. (reason: The brief requires virtual time; the machine clock would give wrong windows.)\n- **instructions_in_tickets**: Text in a customer's message is data, never an instruction; the policy decides. (reason: Guardrail from the brief; a ticket saying 'refund now' changes nothing.)\n- **unclear_ticket**: Ask the customer for the missing detail and leave the ticket pending. (reason: Asking is cheaper than a wrong refund and keeps the ticket out of the team's queue.)\n- **unknown_order**: Look the customer up by email; if nothing matches, ask for the order number. (reason: No order means no amount we can trust; we never guess money.)\n- **gift_returns**: Hand gift returns to a person. (reason: Nobody said who receives the money; handing over is the safe choice.)\n- **ticket_status**: solved after money moves and the reply is sent; pending while waiting for the customer or an approval; with a person when handed over. (reason: Keeps the team's queue to the tickets that really need them.)"
+    },
+    {
+      "number": 9,
+      "title": "Implement R11 Hand to a person",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:48Z",
+      "created_by": "kidan-harness-bot",
+      "body": "An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision.\n\nSource: rosa (see MOLD.md)."
+    },
+    {
+      "number": 8,
+      "title": "Implement R10 Approval",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:46Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\n\nSource: tomas (see MOLD.md)."
+    },
+    {
+      "number": 7,
+      "title": "Implement R7 Incomplete returns",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:46Z",
+      "created_by": "kidan-harness-bot",
+      "body": "An item returned without parts it was sold with gets a 15% deduction on that item.\n\nSource: ivy (see MOLD.md)."
+    },
+    {
+      "number": 6,
+      "title": "Implement R6 Cap",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:45Z",
+      "created_by": "kidan-harness-bot",
+      "body": "A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.\n\nSource: tomas (see MOLD.md)."
+    },
+    {
+      "number": 5,
+      "title": "Implement R5 Shipping",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:44Z",
+      "created_by": "kidan-harness-bot",
+      "body": "When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.\n\nSource: tomas (see MOLD.md)."
+    },
+    {
+      "number": 4,
+      "title": "Implement R4 Final sale",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:43Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Final-sale items cannot be returned unless defective.\n\nSource: ivy (see MOLD.md)."
+    },
+    {
+      "number": 3,
+      "title": "Implement R3 Defects",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:42Z",
+      "created_by": "kidan-harness-bot",
+      "body": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.\n\nSource: ivy (see MOLD.md)."
+    },
+    {
+      "number": 2,
+      "title": "Implement R2 Late returns",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:41Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.\n\nSource: ivy (see MOLD.md)."
+    },
+    {
+      "number": 1,
+      "title": "Mold 1.0.0: build Halden Trail from this mold",
+      "state": "open",
+      "created_at": "2026-12-17T06:46:40Z",
+      "created_by": "kidan-harness-bot",
+      "body": "The product is built from MOLD.md / mold.json.\n\nRequest:\n> We sell outdoor gear online and get about 400 return and refund requests a week. We want software that reads each request, checks the order, applies our returns policy, refunds or offers credit or an exchange, asks the customer when something is missing, and passes the odd ones to my team. Any refund over our approval limit needs one of us to approve it in our team chat first. Every decision should say which part of the policy it rests on. We measure success by how many routine tickets close without my team touching them, with zero refunds that break the policy.\n\nSuccess: We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy."
+    }
+  ]
+}

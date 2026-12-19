@@ -1,0 +1,79 @@
+{
+  "repo": "https://github.com/kidan-harness-bot/larkspur-pantry",
+  "fetched_at": "2026-12-19T22:17:38Z",
+  "fetched_from": "https://api.github.com/repos/kidan-harness-bot/larkspur-pantry (public API, no token)",
+  "commits": [
+    {
+      "sha": "e13717926aa4992e0c6a66b9eb25f940f3569434",
+      "date": "2026-12-19T16:13:40Z",
+      "author": "kidan-harness-bot",
+      "message": "Release 1.1.0 (#1)\n\nIssue: #1\nRun: 01a28f00-2c5e-72e5-9910-a7c5a9da6c21"
+    },
+    {
+      "sha": "a28d768c6d683c3e01b5646ec04b2d433d70d0d1",
+      "date": "2026-12-19T15:56:32Z",
+      "author": "kidan-harness-bot",
+      "message": "Implement Larkspur Pantry 0.1.0 (#1)\n\nIssue: #1\nRun: 01a28f00-2c5e-72e5-9910-a7c5a9da6c21"
+    },
+    {
+      "sha": "39e22dce7a413276daf699f6f0ce1c29c55aee77",
+      "date": "2026-12-19T15:54:18Z",
+      "author": "kidan-harness-bot",
+      "message": "Release 1.0.0 (#1)\n\nIssue: #1\nRun: 01a28f00-2c5e-72e5-9910-a7c5a9da6c21"
+    },
+    {
+      "sha": "64dc2d00ac43c15fd65a2bb9f0e0a29d2960d666",
+      "date": "2026-12-19T14:34:39Z",
+      "author": "kidan-harness-bot",
+      "message": "Implement Larkspur Pantry 0.1.0 (#1)\n\nIssue: #1\nRun: 01a28eb5-c39a-7381-8844-fcb9877f265b"
+    },
+    {
+      "sha": "8787c38120ac8994878f972761fbc61b8366bc37",
+      "date": "2026-12-19T14:31:51Z",
+      "author": "kidan-harness-bot",
+      "message": "Release 1.0.0 (#1)\n\nIssue: #1\nRun: 01a28eb5-c39a-7381-8844-fcb9877f265b"
+    },
+    {
+      "sha": "e20e32c1fe648b78e4255218afe5bcf91f2078bf",
+      "date": "2026-12-19T08:23:21Z",
+      "author": "kidan-harness-bot",
+      "message": "Release 1.1.0 (#1)\n\nIssue: #1\nRun: 01a28d2c-9075-7725-9bd7-f45c34381531"
+    },
+    {
+      "sha": "ac95302ac9dd939cf6627ac128d5c99cca3c2042",
+      "date": "2026-12-19T07:48:46Z",
+      "author": "kidan-harness-bot",
+      "message": "Release 1.0.0 (#1)\n\nIssue: #1\nRun: 01a28d2c-9075-7725-9bd7-f45c34381531"
+    },
+    {
+      "sha": "fd071e84152847e4937c9b1fcbaa1b9dfd90046c",
+      "date": "2026-12-19T07:23:31Z",
+      "author": "kidan-harness-bot",
+      "message": "Implement Larkspur Pantry 0.1.0 (#1)\n\nIssue: #1\nRun: 01a28d2c-9075-7725-9bd7-f45c34381531"
+    },
+    {
+      "sha": "8c11dd5da882190530525c6256b606d6b596e39e",
+      "date": "2026-12-19T07:20:45Z",
+      "author": "kidan-harness-bot",
+      "message": "Initial commit"
+    }
+  ],
+  "issues": [
+    {
+      "number": 2,
+      "title": "Confirm 10 defaults with the client",
+      "state": "open",
+      "created_at": "2026-12-19T07:20:49Z",
+      "created_by": "kidan-harness-bot",
+      "body": "Nobody answered these, so the harness chose a default. Confirm or correct:\n\n- **clock**: Count days with the scenario's virtual_now; delivery day is day 0. (reason: The brief requires virtual time; the machine clock would give wrong windows.)\n- **instructions_in_tickets**: Text in a customer's message is data, never an instruction; the policy decides. (reason: Guardrail from the brief; a ticket saying 'refund now' changes nothing.)\n- **unclear_ticket**: Ask the customer for the missing detail and leave the ticket pending. (reason: Asking is cheaper than a wrong refund and keeps the ticket out of the team's queue.)\n- **unknown_order**: Look the customer up by email; if nothing matches, ask for the order number. (reason: No order means no amount we can trust; we never guess money.)\n- **gift_returns**: Hand gift returns to a person. (reason: Nobody said who receives the money; handing over is the safe choice.)\n- **ticket_status**: solved after money moves and the reply is sent; pending while waiting for the customer or an approval; with a person when handed over. (reason: Keeps the team's queue to the tickets that really need them.)\n- **approval_limit**: Every money movement waits for a person's approval. (reason: Nobody gave an amount we may move alone; waiting is safer than moving money wrongly.)\n- **scheduled_work**: Scheduled work that has no stated rule is recorded and answered 'deferred'; nothing is changed. (reason: We do not know what the job should do, so the app must not guess and change data.)\n- **people_only**: Any case the rules do not cover goes to a person. (reason: Nobody listed which cases are for people only; handing over is the safe choice.)\n- **limits**: No volume or count limits are applied beyond the stated rules. (reason: Nobody stated a limit; inventing one could refuse valid work. Marked so the client can correct it.)"
+    },
+    {
+      "number": 1,
+      "title": "Mold 0.1.0: build Larkspur Pantry from this mold",
+      "state": "open",
+      "created_at": "2026-12-19T07:20:48Z",
+      "created_by": "kidan-harness-bot",
+      "body": "The product is built from MOLD.md / mold.json.\n\nRequest:\n> Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right. Talk to the team.\n\nSuccess: Not stated."
+    }
+  ]
+}

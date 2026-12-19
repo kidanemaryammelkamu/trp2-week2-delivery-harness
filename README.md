@@ -68,6 +68,7 @@ Generated documents:
 ```bash
 python -m harness.results        # writes RESULTS.md from ledger/ and deliveries/
 python -m harness.releases       # writes RELEASES.md from the release records
+python -m harness.trace --fetch  # saves the product repos' commits and issues in trace/, writes TRACE.md
 ```
 
 Tests (no network, no model calls, no GitHub):
@@ -83,10 +84,11 @@ for t in tests/test_*.py; do python -m tests.$(basename "$t" .py); done
 | `harness/` | the harness (`halden/` = the Halden refund desk, `appkit.py` = shared app plumbing, `client_template.py` = starter app) |
 | `tests/` | tests; Halden expected values for E1–E10 are copied from the brief |
 | `checks/` | hidden checks per product and version, with `gate.json` and `mutations.json` (never sent to the builders) |
-| `ledger/` | `stages.jsonl` (every stage run), `model_calls.jsonl` (the app's model calls), `deploys.jsonl` (blue-green steps) |
+| `ledger/` | `stages.jsonl` (every stage run), `model_calls.jsonl` (the app's model calls), `deploys.jsonl` (blue-green steps), `releases.jsonl` (one row per release: run, version, commit, issue, mold sha256) |
+| `trace/` | a saved copy of each product repo's commits and issues (public GitHub API), so `TRACE.md` can be checked from this repo |
 | `conversations/` | per run: orders, discovery questions and answers, the mold, releases |
-| `deliveries/` | per run: one record per delivery served (request id, version, status, time) |
-| `runs/` | one summary per Sim Hours run (scores copied from the debrief) |
+| `deliveries/` | per run: one record per delivery served (request id, version, status, time); `from-store/` = answers restored from the harness store (see CLAIMS.md gap 3f) |
+| `runs/` | one summary per Sim Hours run (scores copied from the debrief); `larkspur-run6/relay.log` = the harness log of the submitted run |
 
 ## Safety rules
 

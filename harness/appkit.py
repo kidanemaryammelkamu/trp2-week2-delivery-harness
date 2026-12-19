@@ -22,6 +22,7 @@ A client app subclasses BaseDesk and fills in:
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import re
 import time
@@ -42,6 +43,24 @@ DELIVERIES = REPO / "deliveries"
 def run_folder(run: str) -> str:
     """deliveries/<run>/: one folder per Sim Hours run (the Final brief asks per submitted run)."""
     return re.sub(r"[^\w.-]", "_", run)[:60] if run else "local"
+
+
+_RUN = contextvars.ContextVar("delivery_run", default="")
+
+
+class RunOfThisDelivery:
+    """The Sim Hours run of the delivery being handled, kept per delivery, not per desk.
+
+    Run 6 bug: `self.run` was one value shared by every delivery handled at the same time.
+    An old run-5 retry set it while a run-6 delivery was working, so 29 run-6 files were
+    saved in the run-5 folder. A ContextVar gives each delivery (each thread / task) its own value.
+    """
+
+    def __get__(self, obj, owner=None):
+        return self if obj is None else _RUN.get()
+
+    def __set__(self, obj, value) -> None:
+        _RUN.set(str(value or ""))
 
 
 def save_delivery(root: Path, run: str, request_id: str, record: dict) -> None:
@@ -106,9 +125,10 @@ class BaseDesk:
     DONE_STATUS = "solved"
     PERSON_STATUS = "with_person"
 
+    run = RunOfThisDelivery()
+
     def __init__(self, store: Store) -> None:
         self.store = store
-        self.run = ""
 
     # ---- hooks a test (or a client) can replace ------------------------------
     def world_client(self, world: dict, key: str):

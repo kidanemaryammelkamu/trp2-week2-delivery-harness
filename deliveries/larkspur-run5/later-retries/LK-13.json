@@ -15,7 +15,7 @@
       },
       "result": {
         "merged_into": "",
-        "replies": 1,
+        "replies": 0,
         "text": "Two meals missing from LKO-13 (2 x 12.50).",
         "ticket": {
           "id": "LK-13",
@@ -24,7 +24,7 @@
           "channel": "email",
           "kind": "message",
           "text": "Two meals missing from LKO-13 (2 x 12.50).",
-          "status": "solved"
+          "status": "open"
         },
         "ticket_id": "LK-13"
       }
@@ -100,7 +100,7 @@
       }
     }
   ],
-  "at": "2026-12-19T15:58:13+00:00",
+  "at": "2026-12-19T15:55:18+00:00",
   "request": "refund",
   "facts": {
     "order_id": "LKO-13",
@@ -132,11 +132,12 @@
     "reason": "Refund €25.00 for a missing meal.",
     "version": "1.0.0"
   },
+  "retry_try": 7,
   "answer": {
     "request_id": "LK-13",
     "status": "handled",
     "served_by_version": "1.0.0",
     "summary": "Done: We're sorry about your meal. We've refunded €25.00 to your card."
   },
-  "ms": 3500
+  "ms": 3562
 }

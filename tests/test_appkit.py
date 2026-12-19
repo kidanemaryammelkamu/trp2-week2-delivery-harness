@@ -390,6 +390,39 @@ def test_retries_stop_after_the_limit():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_two_deliveries_at_once_keep_their_own_run_folder():
+    """Run 6 bug: a run-5 retry and a run-6 delivery at the same time shared one `run` value,
+    so 29 run-6 files were saved in the run-5 folder. Each delivery must keep its own run."""
+    import threading
+    import time as _time
+    tmp, desk = setup()
+    b_started = threading.Event()
+    real_client = desk.world_client
+
+    def client(world, key):
+        if desk.run == "run-5":
+            b_started.wait(5)  # A pauses until B has set its own run
+        else:
+            b_started.set()
+        return real_client(world, key)
+    desk.world_client = client
+
+    def deliver(rid, tid, run):
+        desk.handle({"request_id": rid, "product_id": "p1", "kind": "ticket.created", "_run": run,
+                     "virtual_now": "2026-12-15T10:00:00", "payload": {"ticket_id": tid}}, "1.0.0")
+    a = threading.Thread(target=deliver, args=("ra", "T1", "run-5"))
+    a.start()
+    _time.sleep(0.2)
+    b = threading.Thread(target=deliver, args=("rb", "T4", "run-6"))
+    b.start()
+    a.join(10)
+    b.join(10)
+    assert (tmp / "deliveries" / "run-5" / "ra.json").exists()
+    assert (tmp / "deliveries" / "run-6" / "rb.json").exists()
+    assert not (tmp / "deliveries" / "run-6" / "ra.json").exists()
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

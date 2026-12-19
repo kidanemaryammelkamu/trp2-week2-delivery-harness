@@ -15,7 +15,7 @@
       },
       "result": {
         "merged_into": "",
-        "replies": 0,
+        "replies": 1,
         "text": "Please skip next week's box.",
         "ticket": {
           "kind": "skip",
@@ -68,7 +68,7 @@
       }
     }
   ],
-  "at": "2026-12-19T15:55:59+00:00",
+  "at": "2026-12-19T15:56:50+00:00",
   "request": "skip",
   "facts": {
     "order_id": "LRO-12",
@@ -86,12 +86,11 @@
     "action": "hand_to_person",
     "why": "skip: the world did not give the subscription or its delivery day."
   },
-  "retry_try": 6,
   "answer": {
     "request_id": "LR-12",
     "status": "handled",
     "served_by_version": "1.0.0",
     "summary": "Handed to a person: skip: the world did not give the subscription or its delivery day."
   },
-  "ms": 4467
+  "ms": 3421
 }

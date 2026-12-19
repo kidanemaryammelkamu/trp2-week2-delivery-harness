@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from ..appkit import RunOfThisDelivery
 from ..front_door import now_iso, redact, scoped
 from ..store import Store
 from ..world import WorldClient, WorldError
@@ -154,9 +155,10 @@ def match_part(name: Any, parts: dict) -> str | None:
 # ---- the desk ----------------------------------------------------------------
 
 class Desk:
+    run = RunOfThisDelivery()  # the Sim Hours run of the delivery being handled (one per delivery)
+
     def __init__(self, store: Store) -> None:
         self.store = store
-        self.run = ""  # the Sim Hours run of the delivery being handled
 
     # world for a product: the order's world with the app key
     def world_for(self, product_id: str) -> dict | None:
