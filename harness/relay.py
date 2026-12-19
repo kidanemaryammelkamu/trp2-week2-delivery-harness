@@ -13,6 +13,7 @@ Loop: endpoint_inbox_next -> (ack only slow work) -> handle -> endpoint_reply.
 from __future__ import annotations
 
 import asyncio
+import random
 import json
 import os
 import time
@@ -28,7 +29,7 @@ from .front_door import RETRY_EVERY_S, FrontDoor, ToolError, redact
 from .mcp_util import tool_json
 from .store import STATE_DIR, Store
 
-POLLERS = 4  # Sim Hours allows at most 4 concurrent polls (run 2: 3 was not enough)
+POLLERS = 2  # leave free lines for replies and acks: with 4 polls open, answers waited 8-18 s (19 Dec check)
 SLOW_TOOLS = {"deliver"}  # these get an ack before we start working
 
 LOG_FILE = STATE_DIR / "relay.log"
@@ -62,15 +63,19 @@ class RelayWorker:
         self._retries = asyncio.create_task(self._retry_loop())  # kept, so it is not garbage-collected
         backoff = 1
         while not self.stop.is_set():
+            self.connected_at = 0.0
             try:
                 await self._run_once()
                 backoff = 1
             except Exception as exc:  # network drop, server restart, ...
+                if self.connected_at and time.monotonic() - self.connected_at >= 10:
+                    backoff = 1  # it worked for a while: reconnect at once, do not keep growing
                 inner = getattr(exc, "exceptions", None)
                 why = "; ".join(f"{type(e).__name__}: {e}" for e in inner) if inner else f"{type(exc).__name__}: {exc}"
-                log(f"relay connection lost: {why[:300]}; retry in {backoff}s")
-                await asyncio.sleep(backoff)
-                backoff = min(backoff * 2, 2)  # run 2: up to 30 s offline lost deliveries
+                wait = backoff + random.uniform(0, backoff / 2)  # growing waits with a little randomness
+                log(f"relay connection lost: {why[:300]}; retry in {wait:.1f}s")
+                await asyncio.sleep(wait)
+                backoff = min(backoff * 2, 16)  # repeated failures: 1, 2, 4, 8, 16 s (program team advice)
 
     async def _retry_loop(self) -> None:
         """The "call back" board: deliveries an outage stopped are tried again every minute.
@@ -91,6 +96,7 @@ class RelayWorker:
                 async with ClientSession(read, write) as session:
                     await session.initialize()
                     self.session = session
+                    self.connected_at = time.monotonic()
                     log(f"connected to relay; {POLLERS} pollers waiting for work")
                     await asyncio.gather(*(self._poll(i) for i in range(POLLERS)))
 
