@@ -44,6 +44,8 @@ FIRST_VERSION = "1.0.0"
 # Apps whose change-order rules are already written and tested: their change goes live
 # at once (blue-green). Any other client's change waits for a person (RELEASE file).
 PREPARED_V2 = ("halden", "larkspur")
+NEW_TRIES = 3  # a new order's discovery+build is tried up to 3 times
+NEW_RETRY_WAIT_S = 15
 MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
 ROUND_ONE_SHARE = 40  # round 1 uses at most 40; the rest is kept for round 2 (the gaps)
 DISCOVERY_SECONDS = 420  # our own stop; the order phase has no fixed pace (virtual clock waits)
@@ -161,7 +163,18 @@ class OrderWorker:
             if kind == "change":
                 await self.run_change(order_id, order)
             else:
-                await self.run_new(order_id, order)
+                # 19 Dec: a world call that still fails after its retries must not end the
+                # build for good (a stuck run waits for a build that never comes): try again.
+                for attempt in range(1, NEW_TRIES + 1):
+                    try:
+                        await self.run_new(order_id, order)
+                        break
+                    except Exception as e:
+                        if attempt == NEW_TRIES:
+                            raise
+                        log(f"order {order_id}: try {attempt} failed ({type(e).__name__}: {e}); "
+                            f"trying again in {NEW_RETRY_WAIT_S * attempt} s")
+                        await asyncio.sleep(NEW_RETRY_WAIT_S * attempt)
         except Exception as e:
             log(f"order {order_id} failed: {type(e).__name__}: {e}")
             self.door.set_state(order_id, "failed", "error", f"{type(e).__name__}: {e}"[:300])

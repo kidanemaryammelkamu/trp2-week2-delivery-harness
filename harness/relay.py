@@ -31,6 +31,9 @@ from .store import STATE_DIR, Store
 
 POLLERS = 2  # leave free lines for replies and acks: with 4 polls open, answers waited 8-18 s (19 Dec check)
 SLOW_TOOLS = {"deliver"}  # these get an ack before we start working
+# Answered on the event loop at once, never queued behind busy deliveries in the thread
+# pool: Sim Hours drops an order (or change order) not answered within 10 s (19 Dec).
+FAST_TOOLS = {"submit_order", "describe", "order_status"}
 
 LOG_FILE = STATE_DIR / "relay.log"
 
@@ -129,8 +132,11 @@ class RelayWorker:
             if kind in ("call", "health"):
                 if tool in SLOW_TOOLS:
                     await self._call("endpoint_inbox_ack", {"message_id": msg_id})
-                # Run the tool off the event loop so pollers keep polling.
-                reply["output"] = await asyncio.to_thread(self.door.call, tool, args)
+                if tool in FAST_TOOLS:
+                    reply["output"] = self.door.call(tool, args)  # local, milliseconds
+                else:
+                    # Run the tool off the event loop so pollers keep polling.
+                    reply["output"] = await asyncio.to_thread(self.door.call, tool, args)
             elif kind == "webhook":
                 await self._call("endpoint_inbox_ack", {"message_id": msg_id})  # may call the world: slow
                 reply["output"] = await asyncio.to_thread(

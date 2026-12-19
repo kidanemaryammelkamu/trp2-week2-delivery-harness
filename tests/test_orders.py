@@ -384,6 +384,28 @@ def test_larkspur_change_goes_live_without_a_person():
     assert "larkspur" in orders.PREPARED_V2 and "halden" in orders.PREPARED_V2
 
 
+def test_a_build_that_fails_once_is_tried_again_not_stopped():
+    """19 Dec (Hiwot's run): one failed world call stopped a build for good."""
+    tmp, door, worker = setup()
+    door.submit_order({"order_id": "o7", "product_id": "p7", "world": WORLD})
+    tries = []
+
+    async def flaky(order_id, order):
+        tries.append(1)
+        if len(tries) == 1:
+            raise ConnectionError("world call failed")
+        door.set_state(order_id, "live", "live", "ok", "1.0.0")
+
+    worker.run_new = flaky
+    old_wait, orders.NEW_RETRY_WAIT_S = orders.NEW_RETRY_WAIT_S, 0
+    try:
+        asyncio.run(worker._run("o7"))
+    finally:
+        orders.NEW_RETRY_WAIT_S = old_wait
+    assert len(tries) == 2 and door.order_status({"order_id": "o7"})["state"] == "live"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
