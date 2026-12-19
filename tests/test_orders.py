@@ -359,13 +359,29 @@ def test_a_new_run_with_the_same_order_id_asks_again_and_is_not_pre_released():
     (folder / "run_id.txt").write_text("run-A")
     (folder / "questions.jsonl").write_text("{}\n")
     (orders.STATE / "RELEASE_lk").write_text("")  # approval given in run A
-    worker.new_run_folder("lk", "run-B")
+    assert worker.new_run_folder("lk", "run-B") is True  # new run: run_new also clears the live version
     assert not (folder / "questions.jsonl").exists() and (folder / "run_id.txt").read_text() == "run-B"
     assert (orders.CONVERSATIONS / "lk--run-run-A" / "questions.jsonl").exists()
     assert not (orders.STATE / "RELEASE_lk").exists()
-    worker.new_run_folder("lk", "run-B")  # a restart in the same run keeps everything
+    assert worker.new_run_folder("lk", "run-B") is False  # a restart in the same run keeps everything
     assert (folder / "run_id.txt").read_text() == "run-B"
     shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_a_new_run_does_not_inherit_the_earlier_runs_live_version():
+    """Larkspur run 2 ended on 1.1.0; the next run must start from its own first release."""
+    tmp, door, worker = setup()
+    door.submit_order({"order_id": "o1", "product_id": "p1", "world": WORLD, "run_id": "run-A"})
+    asyncio.run(worker.run_new("o1", door.store.get("order", "o1")))
+    door.store.put("live_version", "p1", {"version": "1.1.0"})  # where run A ended
+    door.submit_order({"order_id": "o1", "product_id": "p1", "world": WORLD, "run_id": "run-B"})
+    asyncio.run(worker.run_new("o1", door.store.get("order", "o1")))
+    assert worker.live_version("p1") == "1.0.0"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_larkspur_change_goes_live_without_a_person():
+    assert "larkspur" in orders.PREPARED_V2 and "halden" in orders.PREPARED_V2
 
 
 if __name__ == "__main__":

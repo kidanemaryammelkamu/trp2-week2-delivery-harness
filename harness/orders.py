@@ -41,6 +41,9 @@ RELEASE_NOTE = ("Honest note: the agent stages and the gate ran first (see the l
                 "was finished by a person with an AI coding assistant, from the mold, during the release hold.")
 
 FIRST_VERSION = "1.0.0"
+# Apps whose change-order rules are already written and tested: their change goes live
+# at once (blue-green). Any other client's change waits for a person (RELEASE file).
+PREPARED_V2 = ("halden", "larkspur")
 MAX_QUESTIONS = 60  # brief: "Up to 60 questions per order"
 ROUND_ONE_SHARE = 40  # round 1 uses at most 40; the rest is kept for round 2 (the gaps)
 DISCOVERY_SECONDS = 420  # our own stop; the order phase has no fixed pace (virtual clock waits)
@@ -107,20 +110,21 @@ class OrderWorker:
         """First release: health-check the version, then point new deliveries at it."""
         return self.door.deploy.release_first(product_id, version)
 
-    def new_run_folder(self, order_id: str, run_id: str) -> None:
+    def new_run_folder(self, order_id: str, run_id: str) -> bool:
         """Sim Hours gives every run of a scenario the SAME order_id (Larkspur run 2 was
         "larkspur-order-1" again), so the folder of an EARLIER run is moved aside:
         otherwise its questions.jsonl skips this run's discovery and its release file
-        releases this run before its app is fitted. Same run (a restart): kept as is."""
+        releases this run before its app is fitted. Same run (a restart): kept as is.
+        Returns True for a new run (False for a restart of the same run)."""
         folder = CONVERSATIONS / order_id
         mark = folder / "run_id.txt"
         if not run_id or not folder.exists():
             folder.mkdir(parents=True, exist_ok=True)
             mark.write_text(run_id, encoding="utf-8")
-            return
+            return True
         old = mark.read_text(encoding="utf-8").strip() if mark.exists() else ""
         if old == run_id:
-            return
+            return False
         if old or (folder / "questions.jsonl").exists() or (folder / "questions-run1.jsonl").exists():
             aside = CONVERSATIONS / f"{order_id}--run-{(old or 'earlier')[:13]}"
             n = 2
@@ -132,6 +136,7 @@ class OrderWorker:
             (STATE / f"RELEASE_{order_id}").unlink(missing_ok=True)  # that approval was for the old run
             folder.mkdir(parents=True, exist_ok=True)
         mark.write_text(run_id, encoding="utf-8")
+        return True
 
     # ---- entry point -----------------------------------------------------
     def start(self, order_id: str) -> None:
@@ -167,7 +172,10 @@ class OrderWorker:
     async def run_new(self, order_id: str, order: dict) -> None:
         product_id = order.get("product_id") or order_id
         world = order.get("world") or {}
-        self.new_run_folder(order_id, str(order.get("run_id") or ""))
+        if self.new_run_folder(order_id, str(order.get("run_id") or "")):
+            # The earlier run's live version (Larkspur run 2 ended on 1.1.0) must not serve
+            # this run: no version is live until this run's own first release.
+            self.store.put("live_version", product_id, {})
         self._save(order_id, "order.json", order)
 
         if not is_real_world(world):
@@ -385,7 +393,7 @@ class OrderWorker:
         # change order's numbers in the client's rules file, then releases
         # (state/RELEASE_<change order_id>). The old version serves meanwhile.
         self._save(order_id, "change_request.json", {"request_text": order.get("request_text")})
-        if is_real_world(world) and app_key(self.door.client_of(product_id) or "") != "halden":
+        if is_real_world(world) and app_key(self.door.client_of(product_id) or "") not in PREPARED_V2:
             await self.wait_for_release(order_id, world)
 
         # Blue-green (harness/deploy.py): `old` keeps serving while `new` is
