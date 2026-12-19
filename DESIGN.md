@@ -63,8 +63,10 @@ only, never the builders' examples or code. It must put a check on **both
 sides of every limit** written in the mold (days, money limits, counts); the
 code counts the coverage and asks once more for any limit left uncovered.
 
-Checks are stored in the **harness** repo under `checks/<product>/<version>/`,
-never in the product repo, and travel to the test process on stdin, not as a
+**Where the checks live:** in this **harness** repo under `checks/<product>/<version>/`
+(`checks.json`, `gate.json`, `mutations.json`), never in the product repo the builders
+write to. This repo is public, so a person can read them; the building models cannot:
+the checks travel to the test process on stdin, not as a
 file. They never enter a builder prompt (tested). The gate runs them in a
 separate process; money checks run **3 times** (pass^3). It releases a version
 only when every check passes. Mutation testing then plants small bugs (flipped

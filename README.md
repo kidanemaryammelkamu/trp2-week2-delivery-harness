@@ -6,21 +6,21 @@ It is the **Factory contract v1** front door for Sim Hours over the **Relay tran
 
 Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what I claim, the evidence, the known gaps) · [RESULTS.md](RESULTS.md) and [RELEASES.md](RELEASES.md) (generated from the records).
 
-## Status (18 Dec 2026, before the Friday run)
+## Status (19 Dec 2026, after the Friday client's run)
 
 | Part | State |
 |---|---|
 | Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop; `deliver` reserves its receipt before working | built; contract check 9/9 on 18 Dec |
 | Discovery: up to 60 questions in two rounds (gaps re-asked), before `mark_build_complete` | built |
 | Mold: rules with sources, marked defaults with reasons, gaps | built |
-| Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail) |
-| Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail |
-| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; ran once on Halden Trail: **blocked** 1.0.0 (7/12) |
+| Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail), [larkspur-pantry](https://github.com/kidan-harness-bot/larkspur-pantry) |
+| Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail, once on Larkspur Pantry |
+| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; Halden Trail: **blocked** 1.0.0 (7/12); Larkspur Pantry: **blocked** 0.1.0 (0/10), no mutants |
 | Blue-green: health check, switch, drain, rollback | built |
 | Release hold for a new client; SafeDesk (no money moves) until its app is released | built |
 | Shared app plumbing (`appkit.py`) and a starter app for a new client | built |
 | Halden Trail live app (interim) | written **by hand** with an AI coding assistant (`harness/halden/`), not by the agents (see CLAIMS.md) |
-| Friday client | `TODO_RUN` |
+| Larkspur Pantry live app (Friday client) | written **by hand** with an AI coding assistant during the release hold (`harness/larkspur/desk.py`), from the people's answers; released through the product repo (see CLAIMS.md) |
 
 ### Sim Hours runs
 
@@ -28,9 +28,12 @@ Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what
 |---|---|---|
 | Halden Trail run 1 (15 Dec) | 61 | [runs/halden-run1/summary.md](runs/halden-run1/summary.md) |
 | Halden Trail run 2 (16 Dec, submitted) | 92 (no-app baseline 46) | [runs/halden-run2/summary.md](runs/halden-run2/summary.md) |
-| Friday client | `TODO_RUN` | |
+| Larkspur Pantry run 1 (19 Dec, 00:28 EAT) | no grade: Sim Hours MCP freeze | [runs/larkspur-run1/summary.md](runs/larkspur-run1/summary.md) |
+| Larkspur Pantry run 2 (19 Dec, 10:20 EAT) | 70 (no-app baseline 46) | [runs/larkspur-run2/summary.md](runs/larkspur-run2/summary.md) |
+| Larkspur Pantry run 3 (19 Dec, 12:58 EAT) | no grade: the order never arrived; ended by hand | [runs/larkspur-run1/summary.md](runs/larkspur-run1/summary.md) |
 
-Commit `29e122d` fixes the 3 tickets run 2 got wrong. It was made **after** run 2.
+Commit `29e122d` fixes the 3 tickets Halden run 2 got wrong. It was made **after** that run.
+Commits `a760712`, `38122ec` and `5bb0e10` fix what Larkspur run 2 got wrong (quantities, two items in one ticket, relay reconnects, discovery questions). They were made **after** that run.
 
 ## Registered coding harnesses and models
 
