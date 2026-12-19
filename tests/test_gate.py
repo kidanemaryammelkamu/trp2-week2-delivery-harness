@@ -152,6 +152,7 @@ def test_checks_stay_private_and_only_their_sha256_is_public():
             assert (Path(t) / "private/shop/1.0.0/checks.json").exists()
             saved = json.loads((public / "gate.json").read_text())
             assert saved["checks_sha256"] == (public / "checks.sha256").read_text().split()[0]
+            assert all("got" not in r for r in saved["results"] if r["passed"])  # no expected value leaks
             assert gate.load_checks("shop", "1.0.0") == checks       # the gate can read them back
             (Path(t) / "private/shop/1.0.0/checks.json").write_text("[]")
             try:                                                     # a swapped file is refused

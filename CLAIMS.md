@@ -70,10 +70,10 @@ To Larkspur Pantry, in plain words. This is about the run we submit (run 6, scor
 - It never acted twice on the same request: 306 of 306.
 - It switched to your new rules 6 seconds after you sent them, while orders kept coming. Nothing was left in the old version.
 - 39 of 42 checked cases were right.
-- It paid 27 refunds and 5 store credits. Three refunds needed approval (€300.01, an office customer's €19.00, and €37.50 under your new rule). Each one waited, and was paid only after the approval came (LK-5, LK-6, LK-21 and their `webhook-*` files).
+- It paid 27 refunds and 5 store credits. Three refunds needed approval: two from office customers (€300.01 and €19.00) and €37.50 under your new rule. Each one waited, and was paid only after the approval came (LK-5, LK-6, LK-21 and their `webhook-*` files).
 
 **What is still wrong or risky (please read this first)**
-1. **18 of 306 requests were not answered in time** (availability 94). Most were during a connection outage. A late answer means a customer waits.
+1. **18 of 306 requests were not answered in time** (availability 94). Our records do not say which 18; the harness log shows errors from Sim Hours and lost connections between 19:22 and 19:39 EAT (`runs/larkspur-run6/relay.log`). A late answer means a customer waits.
 2. **4 cases were wrong.**
    - LK-12: a refund larger than what was left on the order was left "waiting" instead of going to a person.
    - LK-19: a nut-allergy refund was sent to a person instead of being paid.

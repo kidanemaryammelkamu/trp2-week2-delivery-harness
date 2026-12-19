@@ -70,7 +70,7 @@ code counts the coverage and asks once more for any limit left uncovered.
 | Builder models (analyse, plan, implement) | No | Checks never enter a builder prompt (tested); builders write only in `SIMHOURS_WORKDIR/products/<product>`, and the checks are not there |
 | The public (this repo on GitHub) | No, from 20 Dec | Checks are in `CHECKS_DIR` (default `../harness-checks`), outside this repo; `.gitignore` blocks `checks/**/checks.json` |
 | The gate (`harness/gate.py`) | Yes | It alone knows `CHECKS_DIR`; it sends the checks to the test process on stdin, never as a file in the product folder |
-| Anyone checking our work | Sees the proof only | `checks/<product>/<version>/` keeps `gate.json` (results, no inputs or expected values), `mutations.json` and `checks.sha256`. `load_checks` refuses a checks file whose sha256 differs, so the checks cannot be swapped unseen |
+| Anyone checking our work | Sees the proof only | `checks/<product>/<version>/` keeps `gate.json` (results, no inputs or expected values; from 20 Dec a passed check shows no output either, since it would equal the expected one), `mutations.json` and `checks.sha256`. `load_checks` refuses a checks file whose sha256 differs, so the checks cannot be swapped unseen |
 
 The next step is a **private checks repo**, readable only with a gate-only
 token (`CHECKS_TOKEN`). The code already pushes `CHECKS_DIR` when it is a

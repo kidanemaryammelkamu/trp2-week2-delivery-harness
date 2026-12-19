@@ -13,9 +13,9 @@ Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what
 | Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop; `deliver` reserves its receipt before working | built; contract check 9/9 on 18 Dec |
 | Discovery: up to 60 questions in two rounds (gaps re-asked), before `mark_build_complete` | built |
 | Mold: rules with sources, marked defaults with reasons, gaps | built |
-| Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail), [larkspur-pantry](https://github.com/kidan-harness-bot/larkspur-pantry) |
+| Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail), [larkspur-pantry](https://github.com/kidan-harness-bot/larkspur-pantry); copies in `trace/`, chain per release in `TRACE.md` |
 | Stage loop (analyse, plan, implement, evaluate) routed to models, with a ledger | built; ran twice on Halden Trail, three times on Larkspur Pantry (runs 2, 5, 6) |
-| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; Halden Trail: **blocked** 1.0.0 (7/12); Larkspur Pantry: **blocked** 0.1.0 (0/10) and 1.0.0 (0/12), no mutants |
+| Examiner + hidden checks + gate (money checks 3×) + mutation testing | built; Halden Trail: **blocked** 1.0.0 (7/12); Larkspur Pantry: **blocked** 0.1.0 (0/10) and 1.0.0 (0/12), no mutants. From 20 Dec the checks are kept outside this repo; only their sha256 is public (DESIGN.md section 4) |
 | Blue-green: health check, switch, drain, rollback | built |
 | Release hold for a new client; SafeDesk (no money moves) until its app is released | built |
 | Shared app plumbing (`appkit.py`) and a starter app for a new client | built |

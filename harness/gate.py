@@ -294,7 +294,12 @@ def gate(run: stages.Run, product_dir: Path, product: str, version: str, commit:
         "examiner_model": examiner_model, "examiner_is_not_a_builder_model": independent,
         "money_runs": MONEY_RUNS, "passed": passed, "total": len(checks), "released": released,
         "checks_sha256": digest, "checks_kept_in": f"{CHECKS_REPO} (private)", "checks_pushed": pushed,
-        "boundary_coverage": boundary, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
+        "boundary_coverage": boundary,
+        # Public results never show what a PASSED check expected ("got" equals it); failed ones keep "got".
+        "results": [r if not r["passed"] else {k: v for k, v in r.items() if k != "got"} for r in results]},
+        indent=2, ensure_ascii=False), encoding="utf-8")
+    (PRIVATE_CHECKS_ROOT / product / version / "results.json").write_text(
+        json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")  # full results: private
     (out_dir / "mutations.json").write_text(json.dumps(mutation, indent=2, ensure_ascii=False), encoding="utf-8")
     run.write({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": run.run_id, "product": product,
                "stage": "gate", "harness": "plain-python", "model": None, "issue": issue,
