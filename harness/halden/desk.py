@@ -160,9 +160,12 @@ class Desk:
 
     # world for a product: the order's world with the app key
     def world_for(self, product_id: str) -> dict | None:
-        for oid, o in self.store.all("order").items():
-            if (o.get("product_id") or oid) == product_id and o.get("world"):
-                return o["world"]
+        # The newest key wins: an earlier run's order for the same product has an
+        # expired key (Larkspur run 5 used run 2's key until we found it).
+        mine = [o["world"] for oid, o in self.store.all("order").items()
+                if (o.get("product_id") or oid) == product_id and o.get("world")]
+        if mine:
+            return max(mine, key=lambda w: str(w.get("expires_at") or ""))
         # only one product so far: use the latest world we have
         worlds = [o.get("world") for o in self.store.all("order").values() if o.get("world")]
         return worlds[-1] if worlds else None

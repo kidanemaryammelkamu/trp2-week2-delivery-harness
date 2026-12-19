@@ -31,6 +31,8 @@ from typing import Any
 
 from .front_door import RETRY_EVERY_S, now_iso, redact, scoped
 from .store import Store
+
+HANDLE_LIMIT_S = 180  # longest one delivery may take before it goes on the retry list
 from .world import WorldClient, WorldError
 
 REPO = Path(__file__).resolve().parent.parent
@@ -167,9 +169,12 @@ class BaseDesk:
 
     # ---- one delivery ------------------------------------------------------------
     def world_for(self, product_id: str) -> dict | None:
-        for oid, o in self.store.all("order").items():
-            if (o.get("product_id") or oid) == product_id and o.get("world"):
-                return o["world"]
+        # The newest key wins: an earlier run's order for the same product has an
+        # expired key (Larkspur run 5 used run 2's key until we found it).
+        mine = [o["world"] for oid, o in self.store.all("order").items()
+                if (o.get("product_id") or oid) == product_id and o.get("world")]
+        if mine:
+            return max(mine, key=lambda w: str(w.get("expires_at") or ""))
         worlds = [o.get("world") for o in self.store.all("order").values() if o.get("world")]
         return worlds[-1] if worlds else None
 
@@ -190,25 +195,28 @@ class BaseDesk:
         retry = bool(args.get("_retry"))
         retry_key = scoped(self.run, request_id)
         try:
-            if not world or not str(world.get("mcp_url", "")).startswith("https://") or not world.get("app_token"):
-                out = self.answer(request_id, "deferred", version, "Received and recorded; no live world to act in.")
-            elif kind == "ticket.created" and self.store.get("ticket_answer", ticket_key):
-                first = self.store.get("ticket_answer", ticket_key)
-                out = self.answer(request_id, first["status"], version,
-                                  f"Ticket already handled once; no repeat. Earlier: {first['summary']}")
-            elif kind == "ticket.created":
-                async with self.world_client(world, "app") as w:
-                    result = await self.decide_ticket(w, args, payload, version, record)
-                    out = await self.carry_out(w, record, request_id, version, result)
-                if "error" not in record:
-                    self.store.put_first("ticket_answer", ticket_key, out)
-            elif kind in ("approval.decided", "approval_decided"):
-                async with self.world_client(world, "app") as w:
-                    out = await self.approval(w, payload, version, record, request_id, retry)
-            else:  # not a ticket and not an approval: scheduled work, events...
-                async with self.world_client(world, "app") as w:
-                    result = await self.other_work(w, args, payload, version, record)
-                    out = await self.carry_out(w, record, request_id, version, result)
+            # A hung connection must not block the desk (run 5: the retry list stuck for
+            # an hour behind one call): past this limit it is a normal 'try again later'.
+            async with asyncio.timeout(HANDLE_LIMIT_S):
+                if not world or not str(world.get("mcp_url", "")).startswith("https://") or not world.get("app_token"):
+                    out = self.answer(request_id, "deferred", version, "Received and recorded; no live world to act in.")
+                elif kind == "ticket.created" and self.store.get("ticket_answer", ticket_key):
+                    first = self.store.get("ticket_answer", ticket_key)
+                    out = self.answer(request_id, first["status"], version,
+                                      f"Ticket already handled once; no repeat. Earlier: {first['summary']}")
+                elif kind == "ticket.created":
+                    async with self.world_client(world, "app") as w:
+                        result = await self.decide_ticket(w, args, payload, version, record)
+                        out = await self.carry_out(w, record, request_id, version, result)
+                    if "error" not in record:
+                        self.store.put_first("ticket_answer", ticket_key, out)
+                elif kind in ("approval.decided", "approval_decided"):
+                    async with self.world_client(world, "app") as w:
+                        out = await self.approval(w, payload, version, record, request_id, retry)
+                else:  # not a ticket and not an approval: scheduled work, events...
+                    async with self.world_client(world, "app") as w:
+                        result = await self.other_work(w, args, payload, version, record)
+                        out = await self.carry_out(w, record, request_id, version, result)
         except WorldError as e:
             record["error"] = str(e)
             out = self.answer(request_id, "deferred", version,

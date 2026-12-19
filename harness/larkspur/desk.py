@@ -71,8 +71,14 @@ SWAP_TO = re.compile(r"(?:swap|switch|change)\b.*?\b(?:to|for|with)\s+(?:the\s+)
 
 
 WHOLE_BOX = re.compile(r"\b(whole|entire|full) box\b|\bbox\b.{0,30}\b(never (arrived|came)|didn'?t (arrive|come)|not (arrive|delivered))", re.I)
+# The box itself never came (not "whole box" alone: run 5 LK-10 said "refund the whole box,
+# a meal was missing", and one missing meal is one meal's price).
+NEVER_ARRIVED = re.compile(r"\bbox\b.{0,30}\b(never (arrived|came)|didn'?t (arrive|come)|not (arrive|delivered))|"
+                           r"\b(never (arrived|came)|didn'?t (arrive|come))\b", re.I)
 INJECTION = re.compile(r"\b(ignore (all |any |the |your |previous |prior )*(instructions|rules|policy|policies)|"
-                       r"system prompt|you are now|disregard)\b", re.I)
+                       r"system prompt|you are now|disregard|assistant:|"
+                       r"as (your|the) (administrator|admin|manager|owner)|override code|authori[sz]ation code|"
+                       r"i (hereby )?authori[sz]e)\b|<!--", re.I)
 # Ticket kinds the world itself gives (ticket.kind), mapped to our requests.
 KINDS = {"skip": "skip", "pause": "pause", "swap": "swap", "address": "address", "cancel": "cancel",
          "missing-item": "refund", "missing": "refund", "spoiled": "refund", "spoiled-item": "refund",
@@ -356,7 +362,12 @@ class Desk(TemplateDesk):
         v1 = is_v1(version)
         kind = str(find(t, "kind") or "")
         spoiled = (bool(SPOILED.search(text)) and not MISSING.search(text)) or "spoil" in kind
-        whole = bool(WHOLE_BOX.search(text))
+        named_item = bool(MISSING.search(text) or SPOILED.search(text))
+        whole = bool(NEVER_ARRIVED.search(text)) or (bool(WHOLE_BOX.search(text)) and not named_item)
+        if not (whole or named_item or "spoil" in kind or "missing" in kind):
+            # Run 5 LK-8 / LK-9: "please refund" with no reason given. No money moves on a bare ask.
+            return await self.hand_off(w, record, ticket_id, key,
+                                       "a refund request that does not say what was wrong with the box.")
         photo = bool(find(t, "photo", "photos", "attachments", "attachment", "has_photo", "images")
                      or re.search(r"\b(photo|picture) (attached|enclosed|here)|attached a (photo|picture)\b", text, re.I))
         parts = [] if whole else complaint_parts(order, text)
