@@ -70,6 +70,7 @@ ADDRESS = re.compile(r"(?:new address(?: is)?|address (?:is|to)|move[ds]? to|mov
 SWAP_TO = re.compile(r"(?:swap|switch|change)\b.*?\b(?:to|for|with)\s+(?:the\s+)?([A-Za-z][\w '\-]{2,60})", re.I)
 
 
+ALLERGY = re.compile(r"\b(allerg\w*|nuts?|peanuts?|gluten|dairy|lactose|shellfish)\b", re.I)
 WHOLE_BOX = re.compile(r"\b(whole|entire|full) box\b|\bbox\b.{0,30}\b(never (arrived|came)|didn'?t (arrive|come)|not (arrive|delivered))", re.I)
 # The box itself never came (not "whole box" alone: run 5 LK-10 said "refund the whole box,
 # a meal was missing", and one missing meal is one meal's price).
@@ -362,7 +363,9 @@ class Desk(TemplateDesk):
         v1 = is_v1(version)
         kind = str(find(t, "kind") or "")
         spoiled = (bool(SPOILED.search(text)) and not MISSING.search(text)) or "spoil" in kind
-        named_item = bool(MISSING.search(text) or SPOILED.search(text))
+        # Run 6 LK-19 "a meal with nuts though I declared nut allergy. Refund it": a real reason
+        # (runs 2 and 5 refunded that meal and were not marked wrong).
+        named_item = bool(MISSING.search(text) or SPOILED.search(text) or ALLERGY.search(text))
         whole = bool(NEVER_ARRIVED.search(text)) or (bool(WHOLE_BOX.search(text)) and not named_item)
         if not (whole or named_item or "spoil" in kind or "missing" in kind):
             # Run 5 LK-8 / LK-9: "please refund" with no reason given. No money moves on a bare ask.
@@ -388,6 +391,14 @@ class Desk(TemplateDesk):
             await self.set_status(w, record, ticket_id, key, self.WAIT_STATUS)
             record["decision"] = {"action": "ask_photo", "rules": ["spoiled-photo"]}
             return Done("handled", "Spoiled item without a photo: asked for a photo, no money moved.")
+        # Run 6 LK-12: the order had less left to refund than asked ("exceeds_remaining").
+        # Read what is left first; if the money does not fit, a person decides (no money moves).
+        pay = await self.safe_call(w, record, "payments_get", {"order_id": order_id}) if order_id else None
+        left = find(pay, "remaining")
+        if left is not None and cents(left) < amount:
+            return await self.hand_off(w, record, ticket_id, key,
+                                       f"the refund (€{amount / 100:.2f}) is more than is left on the order "
+                                       f"(€{cents(left) / 100:.2f}).")
         # Approval: v1 (D, Aoife) 300.00 or more; v2 (change order) missing items over 20.00.
         needs = amount >= APPROVAL_FROM if v1 else (amount > APPROVAL_OVER_V2 and not spoiled) or amount >= APPROVAL_FROM
         if spoiled and v1:

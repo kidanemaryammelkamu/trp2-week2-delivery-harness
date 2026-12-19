@@ -35,10 +35,12 @@
 
 - LK-12 "Refund 6.00 for the missing sides in LKO-12.": `payments_refund` 600 answered
   `exceeds_remaining`; the desk left it "deferred". Better: read `payments_get` (remaining) first and hand
-  off when the refund does not fit. Not fixed.
+  off when the refund does not fit. Fixed after the run (`payments_get` before a refund in
+  `harness/larkspur/desk.py`), tested, not tried on a run.
 - LK-19 "Box LKO-19 had a meal with nuts though I declared nut allergy. Refund it please.": handed to a
   person by the new "no reason given" rule (the text has no missing/spoiled word). The right outcome is
-  not verified; probably a refund of the meal. Not fixed.
+  not verified; runs 2 and 5 refunded 12.50 and were not marked wrong. Fixed after the run (allergy words
+  count as a reason), tested, not tried on a run.
 - LK-40: the debrief says "tool error" / "no answer"; the relay log shows it arrived 19:34:26 EAT, but
   there is no `deliveries/larkspur-run6/LK-40.json`. Cause not verified.
 - LK-11 "inconsistent": the first answer and the re-sent "again-LK-11" were judged different. Not investigated.

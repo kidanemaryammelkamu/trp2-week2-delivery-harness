@@ -45,6 +45,10 @@ TICKETS = {
              "order_id": "LKO-13"},
     "R5-10": {"text": "Refund the whole box LKO-10, 59.00, a meal was missing.", "order_id": "LKO-13"},
     "R5-x": {"text": "Box LKO-13: please refund.", "order_id": "LKO-13"},
+    # Exact texts and order lines from run 6 (deliveries/larkspur-run6/LK-12, LK-19)
+    "R6-12": {"text": "Refund 6.00 for the missing sides in LKO-12.", "order_id": "LKO-12"},
+    "R6-19": {"text": "Box LKO-19 had a meal with nuts though I declared nut allergy. Refund it please.",
+              "order_id": "LKO-19"},
 }
 LINES = [{"item": "pasta", "kind": "meal", "price": "12.00", "qty": 1}, {"item": "meal", "kind": "meal", "price": "12.50", "qty": 3},
          {"item": "delivery and packing", "kind": "fee", "price": "9.00", "qty": 1}]
@@ -65,10 +69,20 @@ ORDERS = {"O2": {"order": {"customer": "c-2", "total": 5850, "lines": LINES}},
               {"item": "yoghurt", "kind": "extra", "price": "3.00", "qty": 1},
               {"item": "bread", "kind": "extra", "price": "4.50", "qty": 1},
               {"item": "meal", "kind": "meal", "price": "12.50", "qty": 4}]}},
+          "LKO-12": {"order": {"customer": "cust-lko-12", "lines": [
+              {"item": "sides", "kind": "extra", "price": "6.00", "qty": 1},
+              {"item": "meal", "kind": "meal", "price": "12.50", "qty": 4},
+              {"item": "delivery and packing", "kind": "fee", "price": "3.00", "qty": 1}]}},
+          "LKO-19": {"order": {"customer": "cust-lko-19", "lines": [
+              {"item": "satay", "kind": "meal", "price": "12.50", "qty": 1, "allergens": ["nuts"]},
+              {"item": "meal", "kind": "meal", "price": "12.50", "qty": 3},
+              {"item": "delivery and packing", "kind": "fee", "price": "9.00", "qty": 1}]}},
           "LKO-11": {"order": {"customer": "cust-lko-11", "lines": [
               {"item": "dessert", "kind": "extra", "price": "4.00", "qty": 1},
               {"item": "meal", "kind": "meal", "price": "12.50", "qty": 4}]}}}
 STATUSES = {"open", "pending", "solved", "closed"}
+# payments_get answers (minor units). LKO-12: only 3.00 left, so a 6.00 refund does not fit.
+PAYMENTS = {"LKO-12": {"order_id": "LKO-12", "paid": 6400, "refunded": 6100, "credited": 0, "remaining": 300}}
 
 
 class FakeLarkspur:
@@ -94,6 +108,8 @@ class FakeLarkspur:
             return TICKETS[args["ticket_id"]]
         if tool == "orders_get":
             return ORDERS.get(args["order_id"], {"customer": "c-1", "total": 4800})
+        if tool == "payments_get":
+            return PAYMENTS.get(args["order_id"], {"ok": True})
         if tool == "orders_get_subscription":
             return {"subscription": {"delivery_day": "tue", "allergens": ["peanuts"], "meals": ["pasta"]}}
         if tool == "helpdesk_set_status":
@@ -333,6 +349,20 @@ def test_run5_hidden_instruction_fake_authority_and_bare_refund_move_no_money():
 def test_run5_whole_box_but_one_meal_missing_refunds_one_meal():
     tmp, desk = setup()
     ticket(desk, "r1", "R5-10", "LKO-13")
+    assert [c["amount"] for c in calls("payments_refund")] == [1250]
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_run6_refund_bigger_than_what_is_left_goes_to_a_person():
+    tmp, desk = setup()
+    ticket(desk, "r1", "R6-12", "LKO-12")
+    assert not calls("payments_refund") and not calls("payments_issue_credit")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_run6_nut_allergy_refund_pays_the_meal():
+    tmp, desk = setup()
+    ticket(desk, "r1", "R6-19", "LKO-19")
     assert [c["amount"] for c in calls("payments_refund")] == [1250]
     shutil.rmtree(tmp, ignore_errors=True)
 
