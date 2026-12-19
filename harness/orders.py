@@ -107,6 +107,32 @@ class OrderWorker:
         """First release: health-check the version, then point new deliveries at it."""
         return self.door.deploy.release_first(product_id, version)
 
+    def new_run_folder(self, order_id: str, run_id: str) -> None:
+        """Sim Hours gives every run of a scenario the SAME order_id (Larkspur run 2 was
+        "larkspur-order-1" again), so the folder of an EARLIER run is moved aside:
+        otherwise its questions.jsonl skips this run's discovery and its release file
+        releases this run before its app is fitted. Same run (a restart): kept as is."""
+        folder = CONVERSATIONS / order_id
+        mark = folder / "run_id.txt"
+        if not run_id or not folder.exists():
+            folder.mkdir(parents=True, exist_ok=True)
+            mark.write_text(run_id, encoding="utf-8")
+            return
+        old = mark.read_text(encoding="utf-8").strip() if mark.exists() else ""
+        if old == run_id:
+            return
+        if old or (folder / "questions.jsonl").exists() or (folder / "questions-run1.jsonl").exists():
+            aside = CONVERSATIONS / f"{order_id}--run-{(old or 'earlier')[:13]}"
+            n = 2
+            while aside.exists():
+                aside = CONVERSATIONS / f"{order_id}--run-{(old or 'earlier')[:13]}-{n}"
+                n += 1
+            folder.rename(aside)
+            log(f"order {order_id}: new run {run_id}; the earlier run's files moved to {aside.name}")
+            (STATE / f"RELEASE_{order_id}").unlink(missing_ok=True)  # that approval was for the old run
+            folder.mkdir(parents=True, exist_ok=True)
+        mark.write_text(run_id, encoding="utf-8")
+
     # ---- entry point -----------------------------------------------------
     def start(self, order_id: str) -> None:
         """Called (on the event loop) once per new order_id."""
@@ -141,6 +167,7 @@ class OrderWorker:
     async def run_new(self, order_id: str, order: dict) -> None:
         product_id = order.get("product_id") or order_id
         world = order.get("world") or {}
+        self.new_run_folder(order_id, str(order.get("run_id") or ""))
         self._save(order_id, "order.json", order)
 
         if not is_real_world(world):

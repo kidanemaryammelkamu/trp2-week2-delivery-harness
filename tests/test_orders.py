@@ -351,6 +351,23 @@ def test_policy_pages_and_cutoffs_are_saved_once():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_a_new_run_with_the_same_order_id_asks_again_and_is_not_pre_released():
+    """Sim Hours reused larkspur-order-1 for run 2: discovery must not be skipped."""
+    tmp, door, worker = setup(release=False)
+    folder = orders.CONVERSATIONS / "lk"
+    folder.mkdir(parents=True)
+    (folder / "run_id.txt").write_text("run-A")
+    (folder / "questions.jsonl").write_text("{}\n")
+    (orders.STATE / "RELEASE_lk").write_text("")  # approval given in run A
+    worker.new_run_folder("lk", "run-B")
+    assert not (folder / "questions.jsonl").exists() and (folder / "run_id.txt").read_text() == "run-B"
+    assert (orders.CONVERSATIONS / "lk--run-run-A" / "questions.jsonl").exists()
+    assert not (orders.STATE / "RELEASE_lk").exists()
+    worker.new_run_folder("lk", "run-B")  # a restart in the same run keeps everything
+    assert (folder / "run_id.txt").read_text() == "run-B"
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
