@@ -72,6 +72,10 @@ code counts the coverage and asks once more for any limit left uncovered.
 | The gate (`harness/gate.py`) | Yes | It alone knows `CHECKS_DIR`; it sends the checks to the test process on stdin, never as a file in the product folder |
 | Anyone checking our work | Sees the proof only | `checks/<product>/<version>/` keeps `gate.json` (results, no inputs or expected values; from 20 Dec a passed check shows no output either, since it would equal the expected one), `mutations.json` and `checks.sha256`. `load_checks` refuses a checks file whose sha256 differs, so the checks cannot be swapped unseen |
 
+**Why builders cannot read old checks in git history, and who still can:** the builders are model API calls (`harness/stages.py`, `harness: gemini-api` in the ledger). They get only the prompt text the harness sends, with no file, git or web access, so they cannot open this repo or its history. But a person, or any agent with web access, can still read the checks committed here before 20 Dec in the public git history. So those check sets are not secret any more, and only check sets written after 20 Dec are hidden.
+
+**What the gate decided in the graded runs:** the gate judges only the agents' build (`decide(case)`). In every Halden and Larkspur run it **blocked** that build. The app that served traffic was the hand-written desk, released after the health check alone (section 5); it never ran the hidden checks (CLAIMS.md, gap 3).
+
 The next step is a **private checks repo**, readable only with a gate-only
 token (`CHECKS_TOKEN`). The code already pushes `CHECKS_DIR` when it is a
 clone (`push_private_checks`). On 20 Dec the bot's token was refused

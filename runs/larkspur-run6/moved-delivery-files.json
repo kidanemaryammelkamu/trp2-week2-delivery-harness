@@ -304,5 +304,36 @@
       "LR-7",
       "LR-8"
     ]
+  },
+  "run5_records_overwritten": {
+    "count": 25,
+    "ids": [
+      "LK-10",
+      "LK-13",
+      "LK-34",
+      "LK-35",
+      "LK-4",
+      "LK-9",
+      "LM-14",
+      "LM-16",
+      "LM-20",
+      "LM-21",
+      "LM-25",
+      "LM-26",
+      "LM-27",
+      "LM-28",
+      "LM-29",
+      "LM-6",
+      "LR-11",
+      "LR-12",
+      "LR-138",
+      "LR-167",
+      "LR-25",
+      "LR-6",
+      "LW-12",
+      "LW-25",
+      "LW-26"
+    ],
+    "how_counted": "a run 6 file saved in deliveries/larkspur-run5/ replaced the run 5 file of the same name; these ids also have a run 5 deliver call in runs/larkspur-run5/relay.log, so a run 5 record existed and is now lost (not in git: the folder was first committed after run 6)."
   }
 }

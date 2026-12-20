@@ -1,0 +1,529 @@
+18:48:01 harness starting (state in state/)
+18:48:14 relay connection lost: MCPError: Server returned an error response; retry in 1.1s
+18:48:20 connected to relay; 2 pollers waiting for work
+18:51:22 order larkspur-order-1: new run 01a28f00-2c5e-72e5-9910-a7c5a9da6c21; the earlier run's files moved to larkspur-order-1--run-01a28eb5-c39a
+18:51:23 call/submit_order {'order_id': 'larkspur-order-1', 'kind': 'new_product'} -> accepted in 750 ms
+18:51:24 order larkspur-order-1: view saved (4 people)
+18:51:27 order larkspur-order-1: 2 policy pages saved
+18:51:27 order larkspur-order-1: kitchen cutoffs saved
+18:54:18 order larkspur-order-1: asked 40 + 20 follow-up questions in 170 s
+18:54:24 order larkspur-order-1: mark_build_complete -> {'order_id': 'larkspur-order-1', 'product_id': 'larkspur-order-1', 'version': '1.0.0', 'seq': 131, 'repeat': False}
+18:54:37 call/deliver {'request_id': 'LR-1', 'kind': 'ticket.created'} -> accepted in 5672 ms
+18:54:49 call/deliver {'request_id': 'LK-1', 'kind': 'ticket.created'} -> accepted in 7812 ms
+18:54:49 call/deliver {'request_id': 'LR-2', 'kind': 'ticket.created'} -> accepted in 5703 ms
+18:54:55 call/deliver {'request_id': 'LK-2', 'kind': 'ticket.created'} -> accepted in 4906 ms
+18:54:59 call/deliver {'request_id': 'LR-3', 'kind': 'ticket.created'} -> accepted in 5578 ms
+18:55:00 webhook/refund.settled {} -> accepted in 719 ms
+18:55:07 call/deliver {'request_id': 'LM-1', 'kind': 'ticket.created'} -> accepted in 8718 ms
+18:55:07 call/deliver {'request_id': 'LK-3', 'kind': 'ticket.created'} -> accepted in 8765 ms
+18:55:07 call/deliver {'request_id': 'LM-2', 'kind': 'ticket.created'} -> accepted in 5108 ms
+18:55:10 call/deliver {'request_id': 'LM-3', 'kind': 'ticket.created'} -> accepted in 5890 ms
+18:55:10 call/deliver {'request_id': 'LR-4', 'kind': 'ticket.created'} -> accepted in 4030 ms
+18:55:11 call/deliver {'request_id': 'LM-4', 'kind': 'ticket.created'} -> accepted in 3860 ms
+18:55:13 call/deliver {'request_id': 'LM-5', 'kind': 'ticket.created'} -> accepted in 3187 ms
+18:55:17 call/deliver {'request_id': 'LM-6', 'kind': 'ticket.created'} -> accepted in 3890 ms
+18:55:19 call/deliver {'request_id': 'LK-4', 'kind': 'ticket.created'} -> accepted in 3639 ms
+18:55:19 call/deliver {'request_id': 'LM-7', 'kind': 'ticket.created'} -> accepted in 3500 ms
+18:55:21 call/deliver {'request_id': 'LR-5', 'kind': 'ticket.created'} -> accepted in 3844 ms
+18:55:24 call/deliver {'request_id': 'LM-8', 'kind': 'ticket.created'} -> accepted in 5625 ms
+18:55:25 call/deliver {'request_id': 'LM-9', 'kind': 'ticket.created'} -> accepted in 3469 ms
+18:55:29 call/deliver {'request_id': 'LM-10', 'kind': 'ticket.created'} -> accepted in 3812 ms
+18:55:33 call/deliver {'request_id': 'LM-11', 'kind': 'ticket.created'} -> accepted in 4938 ms
+18:55:34 call/deliver {'request_id': 'LR-6', 'kind': 'ticket.created'} -> accepted in 4796 ms
+18:55:35 webhook/refund.settled {} -> accepted in 594 ms
+18:55:35 call/deliver {'request_id': 'LM-12', 'kind': 'ticket.created'} -> accepted in 4750 ms
+18:55:36 call/deliver {'request_id': 'packing-report-w11', 'kind': 'schedule.packing_report'} -> accepted in 3953 ms
+18:55:36 call/deliver {'request_id': 'LK-5', 'kind': 'ticket.created'} -> accepted in 4530 ms
+18:55:36 webhook/refund.settled {} -> accepted in 610 ms
+18:55:39 call/deliver {'request_id': 'LM-13', 'kind': 'ticket.created'} -> accepted in 5219 ms
+18:55:41 call/deliver {'request_id': 'LM-14', 'kind': 'ticket.created'} -> accepted in 4094 ms
+18:55:43 call/deliver {'request_id': 'LM-15', 'kind': 'ticket.created'} -> accepted in 3484 ms
+18:55:44 call/deliver {'request_id': 'LR-7', 'kind': 'ticket.created'} -> accepted in 3405 ms
+18:55:46 call/deliver {'request_id': 'LM-16', 'kind': 'ticket.created'} -> accepted in 3594 ms
+18:55:49 call/deliver {'request_id': 'LM-17', 'kind': 'ticket.created'} -> accepted in 3094 ms
+18:55:50 webhook/approval.decided {} -> accepted in 2577 ms
+18:55:52 webhook/approval.decided {} -> accepted in 1125 ms
+18:55:52 call/deliver {'request_id': 'LM-18', 'kind': 'ticket.created'} -> accepted in 3765 ms
+18:55:53 call/deliver {'request_id': 'LK-6', 'kind': 'ticket.created'} -> accepted in 4375 ms
+18:55:56 call/deliver {'request_id': 'LM-19', 'kind': 'ticket.created'} -> accepted in 4687 ms
+18:55:57 call/deliver {'request_id': 'LR-8', 'kind': 'ticket.created'} -> accepted in 4234 ms
+18:55:59 call/deliver {'request_id': 'LM-20', 'kind': 'ticket.created'} -> accepted in 3469 ms
+18:56:01 call/deliver {'request_id': 'LM-21', 'kind': 'ticket.created'} -> accepted in 3985 ms
+18:56:07 call/deliver {'request_id': 'LM-22', 'kind': 'ticket.created'} -> accepted in 7078 ms
+18:56:09 webhook/approval.decided {} -> accepted in 3985 ms
+18:56:09 call/deliver {'request_id': 'LM-23', 'kind': 'ticket.created'} -> accepted in 5172 ms
+18:56:10 call/deliver {'request_id': 'LR-9', 'kind': 'ticket.created'} -> accepted in 5141 ms
+18:56:12 webhook/approval.decided {} -> accepted in 3437 ms
+18:56:12 call/deliver {'request_id': 'LK-7', 'kind': 'ticket.created'} -> accepted in 6531 ms
+18:56:13 call/deliver {'request_id': 'LM-24', 'kind': 'ticket.created'} -> accepted in 6311 ms
+18:56:13 webhook/refund.settled {} -> accepted in 484 ms
+18:56:14 call/deliver {'request_id': 'LM-25', 'kind': 'ticket.created'} -> accepted in 4984 ms
+18:56:17 call/deliver {'request_id': 'LM-26', 'kind': 'ticket.created'} -> accepted in 4547 ms
+18:56:19 call/deliver {'request_id': 'LM-27', 'kind': 'ticket.created'} -> accepted in 3235 ms
+18:56:27 call/deliver {'request_id': 'LR-10', 'kind': 'ticket.created'} -> accepted in 7484 ms
+18:56:49 call/deliver {'request_id': 'LM-29', 'kind': 'ticket.created'} -> accepted in 20703 ms
+18:56:51 webhook/refund.settled {} -> expired in 10219 ms
+18:56:51 call/deliver {'request_id': 'LK-8', 'kind': 'ticket.created'} -> accepted in 21828 ms
+18:56:52 call/deliver {'request_id': 'LM-28', 'kind': 'ticket.created'} -> accepted in 28015 ms
+18:57:04 call/deliver {'request_id': 'LR-11', 'kind': 'ticket.created'} -> accepted in 17530 ms
+18:57:04 call/deliver {'request_id': 'LK-9', 'kind': 'ticket.created'} -> accepted in 15218 ms
+18:57:06 call/deliver {'request_id': 'LR-12', 'kind': 'ticket.created'} -> accepted in 17655 ms
+18:57:16 retry after outage worked for 36 deliveries: ['01a28eb5-c39a-7381-8844-fcb9877f265b|LK-13', '01a28eb5-c39a-7381-8844-fcb9877f265b|LK-37', '01a28eb5-c39a-7381-8844-fcb9877f265b|LM-3', '01a28eb5-c39a-7381-8844-fcb9877f265b|LM-4', '01a28eb5-c39a-7381-8844-fcb9877f265b|LM-5']
+18:57:18 call/deliver {'request_id': 'LR-13', 'kind': 'ticket.created'} -> accepted in 17531 ms
+18:57:18 call/deliver {'request_id': 'LK-10', 'kind': 'ticket.created'} -> accepted in 10672 ms
+18:57:19 webhook/refund.settled {} -> accepted in 9077 ms
+18:57:23 call/deliver {'request_id': 'LR-14', 'kind': 'ticket.created'} -> accepted in 13781 ms
+18:57:23 call/deliver {'request_id': 'LK-11', 'kind': 'ticket.created'} -> accepted in 5187 ms
+18:57:31 call/deliver {'request_id': 'LR-15', 'kind': 'ticket.created'} -> accepted in 10375 ms
+18:57:42 webhook/refund.settled {} -> expired in 13313 ms
+18:57:43 webhook/refund.settled {} -> accepted in 1062 ms
+18:57:44 webhook/refund.settled {} -> accepted in 718 ms
+18:57:45 call/deliver {'request_id': 'LR-16', 'kind': 'ticket.created'} -> accepted in 4297 ms
+18:57:48 call/deliver {'request_id': 'LK-12', 'kind': 'ticket.created'} -> accepted in 7015 ms
+18:57:49 call/deliver {'request_id': 'LR-17', 'kind': 'ticket.created'} -> accepted in 5437 ms
+18:58:19 call/deliver {'request_id': 'LK-13', 'kind': 'ticket.created'} -> accepted in 21563 ms
+18:58:27 call/deliver {'request_id': 'LR-18', 'kind': 'ticket.created'} -> accepted in 16327 ms
+18:58:27 call/deliver {'request_id': 'LR-19', 'kind': 'ticket.created'} -> accepted in 13031 ms
+18:58:27 call/deliver {'request_id': 'LK-14', 'kind': 'ticket.created'} -> accepted in 12266 ms
+18:58:39 order larkspur-order-1: pipeline mold ok, build ok, gate ok
+18:58:48 call/deliver {'request_id': 'LR-21', 'kind': 'ticket.created'} -> accepted in 13827 ms
+18:58:48 call/deliver {'request_id': 'LK-16', 'kind': 'ticket.created'} -> accepted in 12187 ms
+18:58:49 call/deliver {'request_id': 'LR-20', 'kind': 'ticket.created'} -> accepted in 28953 ms
+18:58:50 call/deliver {'request_id': 'LK-15', 'kind': 'ticket.created'} -> accepted in 21795 ms
+18:58:50 webhook/refund.settled {} -> expired in 11422 ms
+18:58:50 webhook/refund.settled {} -> accepted in 1844 ms
+18:58:53 call/deliver {'request_id': 'LR-22', 'kind': 'ticket.created'} -> accepted in 6875 ms
+18:58:54 webhook/refund.settled {} -> accepted in 875 ms
+18:58:57 call/deliver {'request_id': 'LR-23', 'kind': 'ticket.created'} -> accepted in 3375 ms
+18:59:04 call/deliver {'request_id': 'LK-17', 'kind': 'ticket.created'} -> accepted in 5343 ms
+18:59:11 call/deliver {'request_id': 'LR-24', 'kind': 'ticket.created'} -> accepted in 5545 ms
+18:59:20 call/deliver {'request_id': 'LR-25', 'kind': 'ticket.created'} -> accepted in 3375 ms
+18:59:32 call/deliver {'request_id': 'LR-26', 'kind': 'ticket.created'} -> accepted in 3500 ms
+18:59:36 call/deliver {'request_id': 'LK-18', 'kind': 'ticket.created'} -> accepted in 4750 ms
+18:59:44 call/deliver {'request_id': 'LR-27', 'kind': 'ticket.created'} -> accepted in 3469 ms
+18:59:51 webhook/refund.settled {} -> accepted in 1889 ms
+18:59:56 call/deliver {'request_id': 'LR-28', 'kind': 'ticket.created'} -> accepted in 2968 ms
+19:00:39 call/deliver {'request_id': 'LR-29', 'kind': 'ticket.created'} -> accepted in 23078 ms
+19:00:39 call/deliver {'request_id': 'LK-19', 'kind': 'ticket.created'} -> accepted in 22702 ms
+19:00:41 call/deliver {'request_id': 'LR-30', 'kind': 'ticket.created'} -> accepted in 9343 ms
+19:01:06 call/deliver {'request_id': 'LR-31', 'kind': 'ticket.created'} -> accepted in 25702 ms
+19:01:13 call/deliver {'request_id': 'LR-32', 'kind': 'ticket.created'} -> accepted in 20671 ms
+19:01:14 call/deliver {'request_id': 'LK-20', 'kind': 'ticket.created'} -> accepted in 21968 ms
+19:01:17 webhook/refund.settled {} -> accepted in 1531 ms
+19:01:20 call/deliver {'request_id': 'LR-33', 'kind': 'ticket.created'} -> accepted in 8375 ms
+19:01:25 call/deliver {'request_id': 'LR-34', 'kind': 'ticket.created'} -> accepted in 4578 ms
+19:01:31 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:01:31 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:01:33 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:01:33 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:03:40 call/deliver {'request_id': 'LR-35', 'kind': 'ticket.created'} -> accepted in 8000 ms
+19:03:48 call/deliver {'request_id': 'LR-36', 'kind': 'ticket.created'} -> accepted in 4469 ms
+19:04:04 call/deliver {'request_id': 'LR-37', 'kind': 'ticket.created'} -> accepted in 8750 ms
+19:04:19 call/deliver {'request_id': 'LR-38', 'kind': 'ticket.created'} -> accepted in 11500 ms
+19:04:24 call/deliver {'request_id': 'LR-39', 'kind': 'ticket.created'} -> accepted in 4625 ms
+19:04:35 call/deliver {'request_id': 'LR-40', 'kind': 'ticket.created'} -> accepted in 3921 ms
+19:04:41 call/deliver {'request_id': 'LK-26', 'kind': 'ticket.created'} -> accepted in 4468 ms
+19:04:49 call/deliver {'request_id': 'LR-41', 'kind': 'ticket.created'} -> accepted in 6108 ms
+19:05:00 webhook/refund.settled {} -> accepted in 3233 ms
+19:05:13 call/deliver {'request_id': 'LR-42', 'kind': 'ticket.created'} -> accepted in 16531 ms
+19:05:20 call/deliver {'request_id': 'LR-43', 'kind': 'ticket.created'} -> accepted in 8250 ms
+19:05:21 call/deliver {'request_id': 'LK-36', 'kind': 'ticket.created'} -> accepted in 8014 ms
+19:05:23 call/deliver {'request_id': 'LR-44', 'kind': 'ticket.created'} -> accepted in 3875 ms
+19:05:35 call/deliver {'request_id': 'LR-45', 'kind': 'ticket.created'} -> accepted in 4235 ms
+19:05:50 call/deliver {'request_id': 'LR-46', 'kind': 'ticket.created'} -> accepted in 7703 ms
+19:06:02 call/deliver {'request_id': 'LR-47', 'kind': 'ticket.created'} -> accepted in 7734 ms
+19:06:10 call/deliver {'request_id': 'LR-48', 'kind': 'ticket.created'} -> accepted in 4108 ms
+19:06:23 call/deliver {'request_id': 'LR-49', 'kind': 'ticket.created'} -> accepted in 5281 ms
+19:06:32 call/deliver {'request_id': 'LR-50', 'kind': 'ticket.created'} -> accepted in 3375 ms
+19:06:45 call/deliver {'request_id': 'LR-51', 'kind': 'ticket.created'} -> accepted in 4046 ms
+19:06:56 call/deliver {'request_id': 'LK-27', 'kind': 'ticket.created'} -> accepted in 3968 ms
+19:06:56 call/deliver {'request_id': 'LR-52', 'kind': 'ticket.created'} -> accepted in 3562 ms
+19:07:09 call/deliver {'request_id': 'LR-53', 'kind': 'ticket.created'} -> accepted in 4281 ms
+19:07:10 webhook/refund.settled {} -> accepted in 546 ms
+19:07:20 call/deliver {'request_id': 'LR-54', 'kind': 'ticket.created'} -> accepted in 4266 ms
+19:07:33 call/deliver {'request_id': 'LR-55', 'kind': 'ticket.created'} -> accepted in 4953 ms
+19:07:49 call/deliver {'request_id': 'LR-56', 'kind': 'ticket.created'} -> accepted in 10218 ms
+19:07:56 call/deliver {'request_id': 'LR-57', 'kind': 'ticket.created'} -> accepted in 3563 ms
+19:08:10 call/deliver {'request_id': 'LR-58', 'kind': 'ticket.created'} -> accepted in 7469 ms
+19:08:21 call/deliver {'request_id': 'LR-59', 'kind': 'ticket.created'} -> accepted in 3733 ms
+19:08:29 call/deliver {'request_id': 'LR-60', 'kind': 'ticket.created'} -> accepted in 3313 ms
+19:08:41 call/deliver {'request_id': 'LR-61', 'kind': 'ticket.created'} -> accepted in 3514 ms
+19:08:53 call/deliver {'request_id': 'LR-62', 'kind': 'ticket.created'} -> accepted in 3483 ms
+19:09:08 call/deliver {'request_id': 'LR-63', 'kind': 'ticket.created'} -> accepted in 4233 ms
+19:09:09 call/deliver {'request_id': 'LK-28', 'kind': 'ticket.created'} -> accepted in 3593 ms
+19:09:20 call/deliver {'request_id': 'LR-64', 'kind': 'ticket.created'} -> accepted in 6264 ms
+19:09:26 webhook/refund.settled {} -> accepted in 860 ms
+19:09:29 call/deliver {'request_id': 'LR-65', 'kind': 'ticket.created'} -> accepted in 3110 ms
+19:09:42 call/deliver {'request_id': 'LR-66', 'kind': 'ticket.created'} -> accepted in 4046 ms
+19:09:57 call/deliver {'request_id': 'LR-67', 'kind': 'ticket.created'} -> accepted in 5421 ms
+19:10:10 call/deliver {'request_id': 'LR-68', 'kind': 'ticket.created'} -> accepted in 5625 ms
+19:10:21 call/deliver {'request_id': 'LR-69', 'kind': 'ticket.created'} -> accepted in 5639 ms
+19:10:29 call/deliver {'request_id': 'LR-70', 'kind': 'ticket.created'} -> accepted in 3921 ms
+19:10:43 call/deliver {'request_id': 'LR-71', 'kind': 'ticket.created'} -> accepted in 6110 ms
+19:10:53 call/deliver {'request_id': 'LR-72', 'kind': 'ticket.created'} -> accepted in 4062 ms
+19:11:05 call/deliver {'request_id': 'LR-73', 'kind': 'ticket.created'} -> accepted in 4093 ms
+19:11:16 call/deliver {'request_id': 'LR-74', 'kind': 'ticket.created'} -> accepted in 4514 ms
+19:11:26 call/deliver {'request_id': 'LK-37', 'kind': 'ticket.created'} -> accepted in 4890 ms
+19:11:28 call/deliver {'request_id': 'LR-75', 'kind': 'ticket.created'} -> accepted in 3828 ms
+19:11:39 call/deliver {'request_id': 'LR-76', 'kind': 'ticket.created'} -> accepted in 4016 ms
+19:11:59 call/deliver {'request_id': 'LR-77', 'kind': 'ticket.created'} -> accepted in 5671 ms
+19:12:09 call/deliver {'request_id': 'LR-78', 'kind': 'ticket.created'} -> accepted in 4984 ms
+19:12:22 call/deliver {'request_id': 'LR-79', 'kind': 'ticket.created'} -> accepted in 7563 ms
+19:12:34 call/deliver {'request_id': 'LR-80', 'kind': 'ticket.created'} -> accepted in 8718 ms
+19:12:48 call/deliver {'request_id': 'LR-81', 'kind': 'ticket.created'} -> accepted in 11468 ms
+19:12:55 call/deliver {'request_id': 'LR-82', 'kind': 'ticket.created'} -> accepted in 6531 ms
+19:13:06 call/deliver {'request_id': 'LR-83', 'kind': 'ticket.created'} -> accepted in 4811 ms
+19:13:16 call/deliver {'request_id': 'LR-84', 'kind': 'ticket.created'} -> accepted in 3875 ms
+19:13:27 call/deliver {'request_id': 'LR-85', 'kind': 'ticket.created'} -> accepted in 3218 ms
+19:13:39 call/submit_order {'order_id': 'larkspur-change-1', 'kind': 'change'} -> accepted in 844 ms
+19:13:39 order larkspur-change-1: switched larkspur-order-1 1.0.0 -> 1.1.0 (0 left in 1.0.0 after drain)
+19:13:40 call/deliver {'request_id': 'LR-86', 'kind': 'ticket.created'} -> accepted in 4562 ms
+19:13:44 order larkspur-change-1: report_change_live -> {'order_id': 'larkspur-change-1', 'version': '1.1.0', 'seq': 1429}
+19:13:51 call/deliver {'request_id': 'LR-87', 'kind': 'ticket.created'} -> accepted in 3859 ms
+19:14:03 call/deliver {'request_id': 'LR-88', 'kind': 'ticket.created'} -> accepted in 4061 ms
+19:14:15 call/deliver {'request_id': 'LR-89', 'kind': 'ticket.created'} -> accepted in 5078 ms
+19:14:15 call/deliver {'request_id': 'LK-21', 'kind': 'ticket.created'} -> accepted in 2938 ms
+19:14:26 webhook/approval.decided {} -> accepted in 2828 ms
+19:14:26 call/deliver {'request_id': 'LR-90', 'kind': 'ticket.created'} -> accepted in 4125 ms
+19:14:30 webhook/approval.decided {} -> accepted in 1093 ms
+19:14:37 call/deliver {'request_id': 'LR-91', 'kind': 'ticket.created'} -> accepted in 2938 ms
+19:14:41 webhook/refund.settled {} -> accepted in 921 ms
+19:14:49 call/deliver {'request_id': 'LR-92', 'kind': 'ticket.created'} -> accepted in 3531 ms
+19:14:49 call/deliver {'request_id': 'LK-22', 'kind': 'ticket.created'} -> accepted in 4436 ms
+19:15:07 call/deliver {'request_id': 'LR-93', 'kind': 'ticket.created'} -> accepted in 10078 ms
+19:15:09 webhook/refund.settled {} -> accepted in 2141 ms
+19:15:15 call/deliver {'request_id': 'LR-94', 'kind': 'ticket.created'} -> accepted in 3563 ms
+19:15:24 call/deliver {'request_id': 'LK-23', 'kind': 'ticket.created'} -> accepted in 4156 ms
+19:15:26 call/deliver {'request_id': 'LR-95', 'kind': 'ticket.created'} -> accepted in 3531 ms
+19:15:39 call/deliver {'request_id': 'LR-96', 'kind': 'ticket.created'} -> accepted in 4813 ms
+19:15:40 webhook/refund.settled {} -> accepted in 468 ms
+19:15:49 call/deliver {'request_id': 'LR-97', 'kind': 'ticket.created'} -> accepted in 3719 ms
+19:15:57 call/deliver {'request_id': 'LK-24', 'kind': 'ticket.created'} -> accepted in 3656 ms
+19:16:04 call/deliver {'request_id': 'LR-98', 'kind': 'ticket.created'} -> accepted in 6750 ms
+19:16:11 webhook/refund.settled {} -> accepted in 578 ms
+19:16:17 call/deliver {'request_id': 'LR-99', 'kind': 'ticket.created'} -> accepted in 8109 ms
+19:16:28 call/deliver {'request_id': 'LR-100', 'kind': 'ticket.created'} -> accepted in 6640 ms
+19:16:33 call/deliver {'request_id': 'LK-25', 'kind': 'ticket.created'} -> accepted in 5921 ms
+19:16:39 call/deliver {'request_id': 'LR-101', 'kind': 'ticket.created'} -> accepted in 4985 ms
+19:16:49 call/deliver {'request_id': 'LR-102', 'kind': 'ticket.created'} -> accepted in 3437 ms
+19:17:06 call/deliver {'request_id': 'LR-103', 'kind': 'ticket.created'} -> accepted in 8625 ms
+19:17:14 call/deliver {'request_id': 'LR-104', 'kind': 'ticket.created'} -> accepted in 4827 ms
+19:17:29 call/deliver {'request_id': 'LR-105', 'kind': 'ticket.created'} -> accepted in 7921 ms
+19:17:36 call/deliver {'request_id': 'LR-106', 'kind': 'ticket.created'} -> accepted in 4250 ms
+19:17:51 call/deliver {'request_id': 'LR-107', 'kind': 'ticket.created'} -> accepted in 6655 ms
+19:18:00 call/deliver {'request_id': 'LR-108', 'kind': 'ticket.created'} -> accepted in 3906 ms
+19:18:12 call/deliver {'request_id': 'LR-109', 'kind': 'ticket.created'} -> accepted in 4062 ms
+19:18:28 call/deliver {'request_id': 'LR-110', 'kind': 'ticket.created'} -> accepted in 8703 ms
+19:18:35 call/deliver {'request_id': 'LR-111', 'kind': 'ticket.created'} -> accepted in 4452 ms
+19:18:46 call/deliver {'request_id': 'LR-112', 'kind': 'ticket.created'} -> accepted in 3641 ms
+19:18:58 call/deliver {'request_id': 'LR-113', 'kind': 'ticket.created'} -> accepted in 4093 ms
+19:19:11 call/deliver {'request_id': 'LR-114', 'kind': 'ticket.created'} -> accepted in 4921 ms
+19:19:23 call/deliver {'request_id': 'LK-29', 'kind': 'ticket.created'} -> accepted in 7171 ms
+19:19:24 call/deliver {'request_id': 'LR-115', 'kind': 'ticket.created'} -> accepted in 6438 ms
+19:19:34 call/deliver {'request_id': 'LR-116', 'kind': 'ticket.created'} -> accepted in 4953 ms
+19:19:35 webhook/refund.settled {} -> accepted in 390 ms
+19:19:45 call/deliver {'request_id': 'LR-117', 'kind': 'ticket.created'} -> accepted in 3843 ms
+19:19:56 call/deliver {'request_id': 'LR-118', 'kind': 'ticket.created'} -> accepted in 3438 ms
+19:20:16 call/deliver {'request_id': 'LR-119', 'kind': 'ticket.created'} -> accepted in 10266 ms
+19:20:32 call/deliver {'request_id': 'LR-120', 'kind': 'ticket.created'} -> accepted in 12796 ms
+19:20:33 call/deliver {'request_id': 'LR-121', 'kind': 'ticket.created'} -> accepted in 4718 ms
+19:20:44 call/deliver {'request_id': 'LR-122', 'kind': 'ticket.created'} -> accepted in 4281 ms
+19:20:59 call/deliver {'request_id': 'LR-123', 'kind': 'ticket.created'} -> accepted in 7171 ms
+19:21:10 call/deliver {'request_id': 'LR-124', 'kind': 'ticket.created'} -> accepted in 3358 ms
+19:21:24 call/deliver {'request_id': 'LR-125', 'kind': 'ticket.created'} -> accepted in 6093 ms
+19:21:33 call/deliver {'request_id': 'LR-126', 'kind': 'ticket.created'} -> accepted in 4421 ms
+19:21:37 call/deliver {'request_id': 'LK-30', 'kind': 'ticket.created'} -> accepted in 3953 ms
+19:21:45 call/deliver {'request_id': 'LR-127', 'kind': 'ticket.created'} -> accepted in 4125 ms
+19:21:52 webhook/refund.settled {} -> accepted in 1516 ms
+19:21:57 call/deliver {'request_id': 'LR-128', 'kind': 'ticket.created'} -> accepted in 4547 ms
+19:22:19 call/deliver {'request_id': 'LR-129', 'kind': 'ticket.created'} -> accepted in 13671 ms
+19:22:43 error handling call/deliver: MCPError: Server returned an error response
+19:22:47 call/deliver {'request_id': 'LR-131', 'kind': 'ticket.created'} -> accepted in 15875 ms
+19:22:57 call/deliver {'request_id': 'LK-38', 'kind': 'ticket.created'} -> accepted in 13906 ms
+19:22:58 call/deliver {'request_id': 'LR-132', 'kind': 'ticket.created'} -> accepted in 14343 ms
+19:23:17 call/deliver {'request_id': 'LR-133', 'kind': 'ticket.created'} -> accepted in 22375 ms
+19:23:20 webhook/refund.settled {} -> expired in 1875 ms
+19:23:24 call/deliver {'request_id': 'LR-134', 'kind': 'ticket.created'} -> accepted in 7155 ms
+19:23:25 call/deliver {'request_id': 'LR-135', 'kind': 'ticket.created'} -> accepted in 5890 ms
+19:23:27 webhook/refund.settled {} -> accepted in 2577 ms
+19:23:37 call/deliver {'request_id': 'LR-136', 'kind': 'ticket.created'} -> accepted in 5938 ms
+19:23:45 call/deliver {'request_id': 'LR-137', 'kind': 'ticket.created'} -> accepted in 5530 ms
+19:23:53 call/deliver {'request_id': 'LK-31', 'kind': 'ticket.created'} -> accepted in 5780 ms
+19:24:05 call/deliver {'request_id': 'LR-138', 'kind': 'ticket.created'} -> accepted in 12171 ms
+19:24:09 call/deliver {'request_id': 'LR-139', 'kind': 'ticket.created'} -> accepted in 5718 ms
+19:24:10 webhook/refund.settled {} -> accepted in 1671 ms
+19:24:22 call/deliver {'request_id': 'LR-140', 'kind': 'ticket.created'} -> accepted in 6891 ms
+19:24:34 call/deliver {'request_id': 'LR-141', 'kind': 'ticket.created'} -> accepted in 7500 ms
+19:24:46 call/deliver {'request_id': 'LR-142', 'kind': 'ticket.created'} -> accepted in 4171 ms
+19:25:05 call/deliver {'request_id': 'LR-143', 'kind': 'ticket.created'} -> accepted in 8389 ms
+19:25:26 call/deliver {'request_id': 'LR-144', 'kind': 'ticket.created'} -> accepted in 6687 ms
+19:25:27 call/deliver {'request_id': 'LR-145', 'kind': 'ticket.created'} -> accepted in 7156 ms
+19:25:48 call/deliver {'request_id': 'LR-146', 'kind': 'ticket.created'} -> accepted in 9780 ms
+19:26:03 call/deliver {'request_id': 'LR-147', 'kind': 'ticket.created'} -> accepted in 6765 ms
+19:26:09 call/deliver {'request_id': 'LR-148', 'kind': 'ticket.created'} -> accepted in 4936 ms
+19:26:27 call/deliver {'request_id': 'LR-149', 'kind': 'ticket.created'} -> accepted in 6311 ms
+19:26:35 call/deliver {'request_id': 'LK-32', 'kind': 'ticket.created'} -> accepted in 7985 ms
+19:26:45 call/deliver {'request_id': 'LR-150', 'kind': 'ticket.created'} -> accepted in 9452 ms
+19:26:54 call/deliver {'request_id': 'LR-151', 'kind': 'ticket.created'} -> accepted in 5718 ms
+19:27:11 webhook/refund.settled {} -> accepted in 4780 ms
+19:27:14 call/deliver {'request_id': 'LR-152', 'kind': 'ticket.created'} -> accepted in 7875 ms
+19:27:21 call/deliver {'request_id': 'LR-153', 'kind': 'ticket.created'} -> accepted in 7688 ms
+19:27:41 poller 1: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:27:46 call/deliver {'request_id': 'LR-154', 'kind': 'ticket.created'} -> accepted in 17953 ms
+19:27:53 call/deliver {'request_id': 'LR-155', 'kind': 'ticket.created'} -> accepted in 12218 ms
+19:27:57 call/deliver {'request_id': 'LR-156', 'kind': 'ticket.created'} -> accepted in 4656 ms
+19:28:11 call/deliver {'request_id': 'LR-157', 'kind': 'ticket.created'} -> accepted in 10375 ms
+19:28:16 call/deliver {'request_id': 'LR-158', 'kind': 'ticket.created'} -> accepted in 4000 ms
+19:28:28 call/deliver {'request_id': 'LR-159', 'kind': 'ticket.created'} -> accepted in 4593 ms
+19:28:51 call/deliver {'request_id': 'LW-1', 'kind': 'ticket.created'} -> accepted in 8890 ms
+19:28:53 call/deliver {'request_id': 'LW-2', 'kind': 'ticket.created'} -> accepted in 7250 ms
+19:28:53 call/deliver {'request_id': 'LR-160', 'kind': 'ticket.created'} -> accepted in 18343 ms
+19:28:53 call/deliver {'request_id': 'LK-33', 'kind': 'ticket.created'} -> accepted in 10655 ms
+19:28:53 call/deliver {'request_id': 'LR-161', 'kind': 'ticket.created'} -> accepted in 6828 ms
+19:28:54 call/deliver {'request_id': 'LW-3', 'kind': 'ticket.created'} -> accepted in 6828 ms
+19:28:56 call/deliver {'request_id': 'LW-4', 'kind': 'ticket.created'} -> accepted in 5641 ms
+19:29:00 call/deliver {'request_id': 'LW-5', 'kind': 'ticket.created'} -> accepted in 5531 ms
+19:29:15 call/deliver {'request_id': 'LW-6', 'kind': 'ticket.created'} -> accepted in 15578 ms
+19:29:24 webhook/refund.settled {} -> accepted in 5108 ms
+19:29:27 call/deliver {'request_id': 'LR-162', 'kind': 'ticket.created'} -> accepted in 11750 ms
+19:29:27 call/deliver {'request_id': 'LW-9', 'kind': 'ticket.created'} -> accepted in 8015 ms
+19:29:27 call/deliver {'request_id': 'LW-7', 'kind': 'ticket.created'} -> accepted in 9436 ms
+19:29:27 call/deliver {'request_id': 'LW-8', 'kind': 'ticket.created'} -> accepted in 9328 ms
+19:29:31 call/deliver {'request_id': 'LW-10', 'kind': 'ticket.created'} -> accepted in 10843 ms
+19:29:32 call/deliver {'request_id': 'LR-163', 'kind': 'ticket.created'} -> accepted in 7296 ms
+19:29:38 call/deliver {'request_id': 'LW-12', 'kind': 'ticket.created'} -> accepted in 9703 ms
+19:29:39 call/deliver {'request_id': 'LW-11', 'kind': 'ticket.created'} -> accepted in 14530 ms
+19:29:41 call/deliver {'request_id': 'LW-13', 'kind': 'ticket.created'} -> accepted in 12139 ms
+19:29:42 call/deliver {'request_id': 'LW-14', 'kind': 'ticket.created'} -> accepted in 7046 ms
+19:29:49 call/deliver {'request_id': 'LR-164', 'kind': 'ticket.created'} -> accepted in 11375 ms
+19:29:51 call/deliver {'request_id': 'LW-15', 'kind': 'ticket.created'} -> accepted in 12327 ms
+19:29:51 call/deliver {'request_id': 'LW-16', 'kind': 'ticket.created'} -> accepted in 10891 ms
+19:29:59 call/deliver {'request_id': 'LW-17', 'kind': 'ticket.created'} -> accepted in 10641 ms
+19:29:59 call/deliver {'request_id': 'LW-18', 'kind': 'ticket.created'} -> accepted in 11313 ms
+19:30:04 call/deliver {'request_id': 'LW-19', 'kind': 'ticket.created'} -> accepted in 12203 ms
+19:30:06 call/deliver {'request_id': 'LR-165', 'kind': 'ticket.created'} -> accepted in 14718 ms
+19:30:13 call/deliver {'request_id': 'LW-20', 'kind': 'ticket.created'} -> accepted in 19250 ms
+19:30:19 call/deliver {'request_id': 'LW-21', 'kind': 'ticket.created'} -> accepted in 22218 ms
+19:30:35 call/deliver {'request_id': 'LW-22', 'kind': 'ticket.created'} -> accepted in 17078 ms
+19:30:35 call/deliver {'request_id': 'LR-166', 'kind': 'ticket.created'} -> accepted in 13968 ms
+19:30:40 call/deliver {'request_id': 'LW-23', 'kind': 'ticket.created'} -> accepted in 16656 ms
+19:30:42 call/deliver {'request_id': 'LW-24', 'kind': 'ticket.created'} -> accepted in 10297 ms
+19:30:42 call/deliver {'request_id': 'LK-39', 'kind': 'ticket.created'} -> accepted in 18625 ms
+19:30:49 call/deliver {'request_id': 'LR-167', 'kind': 'ticket.created'} -> accepted in 12436 ms
+19:30:51 call/deliver {'request_id': 'LW-26', 'kind': 'ticket.created'} -> accepted in 16421 ms
+19:30:52 call/deliver {'request_id': 'LW-25', 'kind': 'ticket.created'} -> accepted in 18171 ms
+19:31:12 call/deliver {'request_id': 'LW-29', 'kind': 'ticket.created'} -> accepted in 21093 ms
+19:31:12 call/deliver {'request_id': 'LW-28', 'kind': 'ticket.created'} -> accepted in 28750 ms
+19:31:12 call/deliver {'request_id': 'LW-27', 'kind': 'ticket.created'} -> accepted in 28875 ms
+19:31:15 call/deliver {'request_id': 'LR-168', 'kind': 'ticket.created'} -> accepted in 22328 ms
+19:31:16 webhook/refund.settled {} -> expired in 13703 ms
+19:31:33 call/deliver {'request_id': 'LR-169', 'kind': 'ticket.created'} -> accepted in 20828 ms
+19:31:34 webhook/refund.settled {} -> accepted in 2578 ms
+19:31:47 call/deliver {'request_id': 'LR-170', 'kind': 'ticket.created'} -> accepted in 16031 ms
+19:31:47 call/deliver {'request_id': 'LR-171', 'kind': 'ticket.created'} -> accepted in 14953 ms
+19:31:57 call/deliver {'request_id': 'LR-172', 'kind': 'ticket.created'} -> accepted in 10139 ms
+19:31:58 call/deliver {'request_id': 'LK-34', 'kind': 'ticket.created'} -> accepted in 12000 ms
+19:32:26 call/deliver {'request_id': 'LR-173', 'kind': 'ticket.created'} -> accepted in 28686 ms
+19:32:33 error handling call/deliver: MCPError: Connection closed
+19:32:33 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.4s
+19:32:35 connected to relay; 2 pollers waiting for work
+19:32:49 call/deliver {'request_id': 'LR-176', 'kind': 'ticket.created'} -> accepted in 17171 ms
+19:32:50 call/deliver {'request_id': 'LR-175', 'kind': 'ticket.created'} -> None in 23703 ms
+19:32:56 webhook/refund.settled {} -> expired in 29389 ms
+19:32:58 error handling call/deliver: MCPError: Connection closed
+19:32:58 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.4s
+19:33:01 connected to relay; 2 pollers waiting for work
+19:33:17 call/deliver {'request_id': 'LR-178', 'kind': 'ticket.created'} -> None in 18828 ms
+19:33:19 webhook/refund.settled {} -> expired in 22515 ms
+19:33:22 call/deliver {'request_id': 'LK-35', 'kind': 'ticket.created'} -> duplicate in 25343 ms
+19:33:31 webhook/refund.settled {} -> expired in 11968 ms
+19:33:40 error handling call/deliver: MCPError: Connection closed
+19:33:40 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.3s
+19:33:50 connected to relay; 2 pollers waiting for work
+19:33:52 call/deliver {'request_id': 'LR-180', 'kind': 'ticket.created'} -> reply failed: MCPError: Connection closed in 32235 ms
+19:33:52 webhook/refund.settled {} -> reply failed: MCPError: Connection closed in 30688 ms
+19:33:52 call/deliver {'request_id': 'LR-181', 'kind': 'ticket.created'} -> reply failed: MCPError: Connection closed in 12016 ms
+19:34:09 error handling call/deliver: MCPError: Connection closed
+19:34:09 error handling call/deliver: MCPError: Connection closed
+19:34:09 error handling call/deliver: MCPError: Connection closed
+19:34:09 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.2s
+19:34:15 connected to relay; 2 pollers waiting for work
+19:34:24 call/deliver {'request_id': 'LR-181', 'kind': 'ticket.created'} -> accepted in 16140 ms
+19:34:25 webhook/refund.settled {} -> expired in 22014 ms
+19:34:26 call/deliver {'request_id': 'LK-40', 'kind': 'ticket.created'} -> accepted in 16937 ms
+19:34:26 call/deliver {'request_id': 'LR-184', 'kind': 'ticket.created'} -> accepted in 16906 ms
+19:34:40 call/deliver {'request_id': 'LR-186', 'kind': 'ticket.created'} -> accepted in 12343 ms
+19:35:12 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:35:12 webhook/refund.settled {} -> expired in 10843 ms
+19:35:13 call/deliver {'request_id': 'LR-188', 'kind': 'ticket.created'} -> accepted in 21125 ms
+19:35:13 call/deliver {'request_id': 'LR-185', 'kind': 'ticket.created'} -> accepted in 21171 ms
+19:35:17 call/deliver {'request_id': 'LR-189', 'kind': 'ticket.created'} -> accepted in 12968 ms
+19:35:30 call/deliver {'request_id': 'LR-190', 'kind': 'ticket.created'} -> accepted in 15219 ms
+19:35:50 call/deliver {'request_id': 'LR-191', 'kind': 'ticket.created'} -> accepted in 16891 ms
+19:36:17 call/deliver {'request_id': 'LR-193', 'kind': 'ticket.created'} -> accepted in 24265 ms
+19:36:18 webhook/refund.settled {} -> expired in 19139 ms
+19:36:20 call/deliver {'request_id': 'LR-192', 'kind': 'ticket.created'} -> accepted in 29828 ms
+19:36:24 call/deliver {'request_id': 'LR-192', 'kind': 'ticket.created'} -> duplicate in 5968 ms
+19:36:29 call/deliver {'request_id': 'LR-195', 'kind': 'ticket.created'} -> accepted in 13030 ms
+19:36:33 call/deliver {'request_id': 'LR-194', 'kind': 'ticket.created'} -> accepted in 26469 ms
+19:36:37 error handling call/deliver: MCPError: Connection closed
+19:36:37 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.3s
+19:36:49 call/deliver {'request_id': 'LR-196', 'kind': 'ticket.created'} -> reply failed: MCPError: Connection closed in 17078 ms
+19:36:53 connected to relay; 2 pollers waiting for work
+19:37:03 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 2.3s
+19:37:08 connected to relay; 2 pollers waiting for work
+19:38:01 call/deliver {'request_id': 'LR-200', 'kind': 'ticket.created'} -> accepted in 35656 ms
+19:38:03 call/deliver {'request_id': 'LR-199', 'kind': 'ticket.created'} -> accepted in 38483 ms
+19:38:06 call/deliver {'request_id': 'LR-197', 'kind': 'ticket.created'} -> None in 35203 ms
+19:38:12 call/deliver {'request_id': 'LR-198', 'kind': 'ticket.created'} -> expired in 48421 ms
+19:38:32 call/deliver {'request_id': 'again-LK-2', 'kind': 'ticket.created'} -> accepted in 3952 ms
+19:38:39 call/deliver {'request_id': 'again-LK-1', 'kind': 'ticket.created'} -> accepted in 11389 ms
+19:38:48 call/deliver {'request_id': 'again-LK-4', 'kind': 'ticket.created'} -> accepted in 18859 ms
+19:39:00 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:39:10 error handling call/deliver: MCPError: Request 'tools/call' timed out
+19:39:15 call/deliver {'request_id': 'again-LK-10', 'kind': 'ticket.created'} -> accepted in 44014 ms
+19:39:29 call/deliver {'request_id': 'again-LK-13', 'kind': 'ticket.created'} -> accepted in 23062 ms
+19:39:31 call/deliver {'request_id': 'again-LK-11', 'kind': 'ticket.created'} -> accepted in 51406 ms
+19:39:31 call/deliver {'request_id': 'again-LK-11', 'kind': 'ticket.created'} -> duplicate in 19000 ms
+19:39:33 call/deliver {'request_id': 'again-LK-13', 'kind': 'ticket.created'} -> duplicate in 18421 ms
+19:39:34 call/deliver {'request_id': 'again-LK-18', 'kind': 'ticket.created'} -> accepted in 6889 ms
+19:39:36 call/deliver {'request_id': 'again-LK-21', 'kind': 'ticket.created'} -> accepted in 5703 ms
+19:39:43 call/deliver {'request_id': 'again-LK-22', 'kind': 'ticket.created'} -> accepted in 6234 ms
+19:39:44 call/deliver {'request_id': 'again-LR-30', 'kind': 'ticket.created'} -> accepted in 6813 ms
+19:40:11 poller 1: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:40:18 poller 0: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:41:30 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:43:26 poller 0: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:45:27 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:46:57 poller 1: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:47:06 poller 0: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:47:52 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.1s
+19:48:04 connected to relay; 2 pollers waiting for work
+19:50:07 poller 1: MCPError: Request 'tools/call' timed out; asking again on the same line
+19:50:08 poller 0: MCPError: Connection closed; asking again on the same line
+19:50:08 poller 1: MCPError: Connection closed; asking again on the same line
+19:50:09 poller 0: MCPError: Connection closed; asking again on the same line
+19:50:09 relay connection lost: MCPError: Connection closed; retry in 1.4s
+19:50:25 relay connection lost: MCPError: Server returned an error response; retry in 2.1s
+19:50:29 connected to relay; 2 pollers waiting for work
+19:50:33 relay connection lost: ConnectError: ; retry in 5.5s
+19:50:49 connected to relay; 2 pollers waiting for work
+19:50:49 poller 1: MCPError: Connection closed; asking again on the same line
+19:50:49 poller 0: MCPError: Connection closed; asking again on the same line
+19:50:50 poller 1: MCPError: Connection closed; asking again on the same line
+19:50:50 poller 0: MCPError: Connection closed; asking again on the same line
+19:50:51 relay connection lost: MCPError: Connection closed; retry in 10.7s
+19:51:02 relay connection lost: ConnectError: ; retry in 20.2s
+19:51:30 connected to relay; 2 pollers waiting for work
+19:51:55 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.4s
+19:52:05 connected to relay; 2 pollers waiting for work
+19:52:05 poller 1: MCPError: Connection closed; asking again on the same line
+19:52:05 poller 0: MCPError: Connection closed; asking again on the same line
+19:52:06 poller 1: MCPError: Connection closed; asking again on the same line
+19:52:06 poller 0: MCPError: Connection closed; asking again on the same line
+19:52:07 relay connection lost: MCPError: Connection closed; retry in 2.1s
+19:52:10 relay connection lost: ConnectError: ; retry in 4.6s
+19:52:15 relay connection lost: ConnectError: ; retry in 10.8s
+19:52:30 connected to relay; 2 pollers waiting for work
+19:52:30 poller 1: MCPError: Connection closed; asking again on the same line
+19:52:30 poller 0: MCPError: Connection closed; asking again on the same line
+19:52:31 poller 1: MCPError: Connection closed; asking again on the same line
+19:52:31 poller 0: MCPError: Connection closed; asking again on the same line
+19:52:32 relay connection lost: MCPError: Connection closed; retry in 22.4s
+19:52:57 connected to relay; 2 pollers waiting for work
+19:52:58 relay connection lost: ConnectError: ; retry in 17.8s
+19:53:17 relay connection lost: ConnectError: ; retry in 21.1s
+19:53:38 relay connection lost: ConnectError: ; retry in 19.9s
+19:53:59 relay connection lost: MCPError: Server returned an error response; retry in 21.2s
+19:54:26 connected to relay; 2 pollers waiting for work
+19:54:28 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:54:28 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:54:29 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:54:58 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.2s
+19:55:00 relay connection lost: ConnectError: ; retry in 2.5s
+19:55:07 connected to relay; 2 pollers waiting for work
+19:55:10 relay connection lost: ConnectError: ; retry in 4.8s
+19:55:15 relay connection lost: ConnectError: ; retry in 8.3s
+19:55:24 relay connection lost: ConnectError: ; retry in 16.0s
+19:55:41 relay connection lost: ConnectError: ; retry in 22.3s
+19:56:22 connected to relay; 2 pollers waiting for work
+19:56:23 relay connection lost: ConnectError: ; retry in 17.3s
+19:56:42 relay connection lost: MCPError: Server returned an error response; retry in 21.3s
+19:57:06 connected to relay; 2 pollers waiting for work
+19:57:07 relay connection lost: ConnectError: ; retry in 19.5s
+19:57:36 connected to relay; 2 pollers waiting for work
+19:57:36 poller 0: MCPError: Connection closed; asking again on the same line
+19:57:36 poller 1: MCPError: Connection closed; asking again on the same line
+19:57:37 poller 0: MCPError: Connection closed; asking again on the same line
+19:57:37 poller 1: MCPError: Connection closed; asking again on the same line
+19:57:38 relay connection lost: MCPError: Connection closed; retry in 19.7s
+19:58:00 connected to relay; 2 pollers waiting for work
+19:58:01 poller 0: MCPError: Connection closed; asking again on the same line
+19:58:01 poller 1: MCPError: Connection closed; asking again on the same line
+19:58:02 poller 0: MCPError: Connection closed; asking again on the same line
+19:58:02 poller 1: MCPError: Connection closed; asking again on the same line
+19:58:03 relay connection lost: MCPError: Connection closed; retry in 19.1s
+19:58:24 connected to relay; 2 pollers waiting for work
+19:58:26 poller 0: MCPError: Server returned an error response; asking again on the same line
+19:58:26 poller 1: MCPError: Server returned an error response; asking again on the same line
+19:58:52 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; RemoteProtocolError: Server disconnected without sending a response.; retry in 1.1s
+19:58:57 connected to relay; 2 pollers waiting for work
+20:01:39 poller 0: MCPError: Request 'tools/call' timed out; asking again on the same line
+20:01:44 poller 1: MCPError: Request 'tools/call' timed out; asking again on the same line
+20:01:49 relay connection lost: ConnectError: ; retry in 1.1s
+20:01:50 relay connection lost: ConnectError: ; retry in 2.3s
+20:01:59 connected to relay; 2 pollers waiting for work
+20:02:00 poller 1: MCPError: Connection closed; asking again on the same line
+20:02:00 poller 0: MCPError: Connection closed; asking again on the same line
+20:02:01 poller 1: MCPError: Connection closed; asking again on the same line
+20:02:01 poller 0: MCPError: Connection closed; asking again on the same line
+20:02:02 relay connection lost: MCPError: Connection closed; retry in 5.6s
+20:02:09 connected to relay; 2 pollers waiting for work
+20:02:10 relay connection lost: ConnectError: ; retry in 8.8s
+20:02:19 connected to relay; 2 pollers waiting for work
+20:02:42 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.2s
+20:02:45 relay connection lost: MCPError: Server returned an error response; retry in 2.8s
+20:02:50 connected to relay; 2 pollers waiting for work
+20:02:51 relay connection lost: ConnectError: ; retry in 4.9s
+20:02:58 relay connection lost: ConnectError: ; retry in 10.1s
+20:03:09 relay connection lost: MCPError: Server returned an error response; retry in 22.5s
+20:03:53 connected to relay; 2 pollers waiting for work
+20:03:55 relay connection lost: ConnectError: ; retry in 21.8s
+20:04:18 relay connection lost: MCPError: Server returned an error response; retry in 17.7s
+20:04:36 relay connection lost: ConnectError: ; retry in 18.4s
+20:04:57 connected to relay; 2 pollers waiting for work
+20:05:22 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.0s
+20:05:24 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 2.4s
+20:05:27 relay connection lost: ConnectError: ; retry in 5.5s
+20:05:33 relay connection lost: ConnectError: ; retry in 10.2s
+20:05:54 connected to relay; 2 pollers waiting for work
+20:05:54 poller 0: MCPError: Connection closed; asking again on the same line
+20:05:54 poller 1: MCPError: Connection closed; asking again on the same line
+20:05:55 poller 0: MCPError: Connection closed; asking again on the same line
+20:05:55 poller 1: MCPError: Connection closed; asking again on the same line
+20:05:56 relay connection lost: MCPError: Connection closed; retry in 19.5s
+20:06:23 connected to relay; 2 pollers waiting for work
+20:06:27 relay connection lost: ConnectError: ; ConnectError: ; retry in 17.8s
+20:06:54 connected to relay; 2 pollers waiting for work
+20:07:16 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 1.4s
+20:07:24 connected to relay; 2 pollers waiting for work
+20:07:24 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:24 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:25 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:25 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:26 relay connection lost: MCPError: Connection closed; retry in 2.3s
+20:07:32 connected to relay; 2 pollers waiting for work
+20:07:32 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:32 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:33 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:33 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:34 relay connection lost: MCPError: Connection closed; retry in 4.5s
+20:07:45 connected to relay; 2 pollers waiting for work
+20:07:46 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:46 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:47 poller 1: MCPError: Connection closed; asking again on the same line
+20:07:47 poller 0: MCPError: Connection closed; asking again on the same line
+20:07:48 relay connection lost: MCPError: Connection closed; retry in 9.0s
+20:07:57 relay connection lost: RemoteProtocolError: Server disconnected without sending a response.; retry in 22.4s
+20:08:20 relay connection lost: ConnectError: ; retry in 21.2s
+20:08:24 harness stopped by user (Ctrl+C)

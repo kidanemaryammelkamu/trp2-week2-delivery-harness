@@ -26,3 +26,6 @@ deliveries/local/
 
 # hidden checks never go in this public repo (they live in CHECKS_DIR, outside it)
 checks/**/checks.json
+
+# the harness log of a graded run is evidence (checked for secrets before commit)
+!runs/*/relay.log
