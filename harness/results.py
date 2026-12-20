@@ -268,6 +268,38 @@ def discovery_section(conv_root: Path) -> list[str]:
     return out + [""]
 
 
+def money_section(deliv_root: Path) -> list[str]:
+    """Per run: money calls that worked, and requests handed to a person (from the delivery files)."""
+    out = ["## Money moved and hand-offs per run", "",
+           "Source: `deliveries/<run>/*.json` (each file's `steps`: a money call counts when its result says "
+           "`ok`) and `deliveries/<run>/from-store/` (answers only, no steps). *Requests with a record* leaves out "
+           "the `webhook-*` files (approval events).", "",
+           "| Run folder | Requests with a record | Handed to a person | Payment calls that worked (by tool; read-only `payments_get*` left out) |",
+           "|---|---|---|---|"]
+    for run in sorted(p for p in deliv_root.iterdir() if p.is_dir()) if deliv_root.exists() else []:
+        files = sorted(run.glob("*.json")) + sorted((run / "from-store").glob("*.json"))
+        requests = handed = 0
+        money: Counter = Counter()
+        for f in files:
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            for st in d.get("steps") or []:
+                tool = str(st.get("tool") or "")
+                if tool.startswith("payments_") and not tool.startswith("payments_get") and isinstance(st.get("result"), dict) \
+                        and st["result"].get("ok"):
+                    money[tool] += 1
+            if f.name.startswith("webhook-"):
+                continue
+            requests += 1
+            if str((d.get("answer") or {}).get("summary", "")).startswith("Handed to a person"):
+                handed += 1
+        out.append(f"| {run.name} | {requests} | {handed} | "
+                   + (", ".join(f"{t}: {n}" for t, n in sorted(money.items())) or "none") + " |")
+    return out + [""]
+
+
 def build(repo: Path = REPO) -> str:
     stages = jsonl(repo / "ledger" / "stages.jsonl")
     lines = ["# RESULTS.md", "",
@@ -281,6 +313,7 @@ def build(repo: Path = REPO) -> str:
     lines += changes_section(repo / "conversations", jsonl(repo / "ledger" / "deploys.jsonl"))
     lines += deliveries_section(repo / "deliveries", jsonl(repo / "ledger" / "model_calls.jsonl"))
     lines += delivery_count_section(repo)
+    lines += money_section(repo / "deliveries")
     return "\n".join(lines) + "\n"
 
 

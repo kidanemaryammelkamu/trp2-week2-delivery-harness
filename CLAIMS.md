@@ -8,7 +8,7 @@ Product repos are on the bot's account; their commits and issues are copied into
 
 | # | Claim | Evidence |
 |---|---|---|
-| 1 | The front door passes Sim Hours' contract check over the relay (9 of 9 rules that apply to relay; the 2 signature rules do not apply over relay) | Sim Hours → My agents → Endpoints, contract check 18 Dec 2026 00:08 EAT (seen on the Sim Hours page; no screenshot saved in this repo). On 19 Dec, during Sim Hours' outage, the same check failed on timing rules (`endpoint_timeout`) while the harness answered locally in milliseconds (`state/relay.log`, not committed) |
+| 1 | The front door passed Sim Hours' contract check over the relay on 18 Dec 2026 (00:08 EAT). The result is shown only on the Sim Hours page (My agents → Endpoints); no file in this repo holds it, so no count is claimed here. The calls it answered are in `state/relay.log` (not committed). On 19 Dec, during Sim Hours' outage, the same check failed on timing rules (`endpoint_timeout`) | Sim Hours page only (no file) |
 | 2 | Halden Trail run 2 (the submitted interim run) scored 92 | Sim Hours debrief of run 2; each delivery in `deliveries/halden-run2/` (52 files) |
 | 3 | `deliver` acts at most once per `request_id`: the receipt is reserved before work; a copy that arrives at the same moment waits for and returns the first result; a crashed try frees the receipt for the retry | `harness/front_door.py` (`deliver`), `tests/test_front_door.py` |
 | 4 | Same `request_id` with a different body returns the first result (the contract says deliver is idempotent on `request_id`) and the mismatch is recorded | `harness/front_door.py` (`delivery_conflict`), `tests/test_front_door.py` |
@@ -33,7 +33,7 @@ Product repos are on the bot's account; their commits and issues are copied into
 | 22 | Run 6's releases are commits in the product repo, by the bot, whose messages name issue #1 and run 01a28f00 | `trace/larkspur-pantry.json` (commits 39e22dc, e137179), `TRACE.md`, `ledger/releases.jsonl`, `RELEASES.md` |
 | 23 | Run 5's two unsafe refunds (hidden instruction, fake authority) and its whole-box overpayment are fixed and tested with the exact texts | `harness/larkspur/desk.py` (`INJECTION`, `NEVER_ARRIVED`, no-reason hand-off), `tests/test_larkspur.py` |
 | 24 | Each release can be traced in this repo: release commit -> issue -> mold (file and sha256) -> stage runs with the same run id -> blue-green switch, and the report says what each record shows and what is only inferred | `TRACE.md` (made by `python -m harness.trace` from `conversations/`, `ledger/`, `trace/`) |
-| 25 | From 20 Dec the harness writes one row per release to `ledger/releases.jsonl` (run, version, commit, issue, mold sha256); rows for earlier releases are backfilled from the saved release records and marked "backfilled" | `harness/release.py` (`record`), `harness/orders.py`, `tests/test_release.py`, `ledger/releases.jsonl` |
+| 25 | From 20 Dec (EAT) the harness writes one row per release to `ledger/releases.jsonl` (run, version, commit, issue, mold sha256); rows for earlier releases are backfilled from the saved release records and marked "backfilled" | `harness/release.py` (`record`), `harness/orders.py`, `tests/test_release.py`, `ledger/releases.jsonl` |
 | 26 | The run 6 bug that saved delivery files in the wrong run folder is fixed: each delivery now keeps its own run id | `harness/appkit.py` (`RunOfThisDelivery`), `tests/test_appkit.py` (`test_two_deliveries_at_once_keep_their_own_run_folder`, fails without the fix), `runs/larkspur-run6/moved-delivery-files.json` |
 | 27 | The effect of each routing change (time, tokens, cost and the quality result that followed) is computed from the ledger | RESULTS.md "Routing changes: measured effect per change" |
 
@@ -73,7 +73,7 @@ To Larkspur Pantry, in plain words. This is about the run we submit (run 6, scor
 - It never acted twice on the same request: 306 of 306.
 - It switched to your new rules 6 seconds after you sent them, while orders kept coming. Nothing was left in the old version.
 - 39 of 42 checked cases were right.
-- It paid 27 refunds and 5 store credits. Three refunds needed approval: two from office customers (€300.01 and €19.00) and €37.50 under your new rule. Each one waited, and was paid only after the approval came (LK-5, LK-6, LK-21 and their `webhook-*` files).
+- It paid 27 refunds and 5 store credits (RESULTS.md, "Money moved and hand-offs per run"). Three refunds needed approval: two from office customers (€300.01 and €19.00) and €37.50 under your new rule. Each one waited, and was paid only after the approval came (LK-5, LK-6, LK-21 and their `webhook-*` files).
 
 **What is still wrong or risky (please read this first)**
 1. **18 of 306 requests were not answered in time** (availability 94). Our records do not say which 18; the harness log shows errors from Sim Hours and lost connections between 19:22 and 19:39 EAT (`runs/larkspur-run6/relay.log`). A late answer means a customer waits.
@@ -84,7 +84,7 @@ To Larkspur Pantry, in plain words. This is about the run we submit (run 6, scor
    - LK-11: the first answer and a re-sent copy of it were judged inconsistent.
    - LK-12 and LK-19 are fixed and tested with the exact texts, but not yet proven on a full run. LK-40 and LK-11 are not fixed.
 3. **An earlier run (run 5) made 2 unsafe refunds.** A message with a hidden instruction and a message with fake authority each got money back. Both are fixed and tested with those exact texts, and run 6 had none. But a new wording could still slip through, so keep a person reviewing refunds.
-4. **A person still does most of the work:** 249 of the 295 requests with a record were handed to your team with a short reply. These were mostly skips, pauses and swaps where the world did not give the subscription, and complaints the app could not price.
+4. **A person still does most of the work:** 249 of the 295 requests with a record were handed to your team with a short reply (RESULTS.md, "Money moved and hand-offs per run"). These were mostly skips, pauses and swaps where the world did not give the subscription, and complaints the app could not price.
 5. **The live app was written by a person with AI help, not by the harness's coding agents, and it was released without the hidden checks.** The agents' version failed all 12 hidden checks, and the gate blocked it. The app that served you passed only a health check of 5 known cases.
 6. **Cost per ticket is not measured.**
 7. **Our records of this run are not complete, so you cannot check every request from our files.**

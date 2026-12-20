@@ -10,7 +10,7 @@ Read next: [DESIGN.md](DESIGN.md) (how it works) · [CLAIMS.md](CLAIMS.md) (what
 
 | Part | State |
 |---|---|
-| Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop; `deliver` reserves its receipt before working | built; contract check 9/9 on 18 Dec |
+| Front door (`describe`, `submit_order`, `order_status`, `deliver`), Relay loop; `deliver` reserves its receipt before working | built; passed Sim Hours' contract check on 18 Dec (shown on the Sim Hours page; no file here) |
 | Discovery: up to 60 questions in two rounds (gaps re-asked), before `mark_build_complete` | built |
 | Mold: rules with sources, marked defaults with reasons, gaps | built |
 | Product repo + issues under the bot identity (`kidan-harness-bot`) | built; [halden-trail](https://github.com/kidan-harness-bot/halden-trail), [larkspur-pantry](https://github.com/kidan-harness-bot/larkspur-pantry); copies in `trace/`, chain per release in `TRACE.md` |
